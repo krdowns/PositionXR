@@ -2,6 +2,8 @@
 // Split from the original single-file app; behaviour unchanged. See CLAUDE.md for the module map.
 const XRV={f:{r:[1,0,0],u:[0,1,0],w:[0,0,1]},b:{r:[-1,0,0],u:[0,1,0],w:[0,0,-1]},s:{r:[0,0,-1],u:[0,1,0],w:[1,0,0]},sr:{r:[0,0,1],u:[0,1,0],w:[-1,0,0]},t:{r:[-1,0,0],u:[0,0,1],w:[0,1,0]},tn:{r:[1,0,0],u:[0,0,-1],w:[0,1,0]}};
 XR.cam=null;
+// How SID is measured: 'object' reproduces the original app (focal spot SID from the object, IR a further OID behind).
+XR.SID_MODE='object';
 function legClip(g,extra){if(!FIG.ready||(g!=='ft'&&g!=='an'))return null;const n=st.ps==='L'?'Left':'Right',B=FIG.B,A=new THREE.Vector3(),K=new THREE.Vector3();B[n+'Foot'].getWorldPosition(A);B[n+'Leg'].getWorldPosition(K);const ax=K.sub(A).normalize();return{n:ax,d:ax.dot(A)+extra};}
 function xrayScope(g){const sd=st.ps==='L'?'l':'r',arm=st.ps==='L'?3:2,leg=st.ps==='L'?5:4,nm=(a)=>a.map(x=>x+'_'+sd);
  if(['elF','elL','faF','faL','hnM','hnW','hnF','hn'].includes(g))return{layers:[arm],bones:new Set(nm(['humerus','forearm','hand']))};
@@ -15,9 +17,9 @@ function xrayFingers(fan,side){const V=THREE.Vector3;for(const sd of ['r','l']){
 function xrayImage(o){
  if(!XR.ready||!FIG.ready)return null;const V=THREE.Vector3,P=FP(o.g),F=FRM(P),r=new V(...F.r),u=new V(...F.u),w=new V(...F.w);
  figPose(P,null,o.g);xrayFingers(HNG(o.g)?st.fan:0,st.ps==='L'?'l':'r');const lm=lmWorld(o.g);
- const Cr=(o.cr[0]-P.bx)/P.a,Cu=(P.by-o.cr[1])/P.a,Cw=((P.tilt&&anLm(st.pj))?anLm(st.pj):lm).dot(w),C=new V().addScaledVector(r,Cr).addScaledVector(u,Cu).addScaledVector(w,Cw),th=o.ang*(P.angSign||1)*Math.PI/180,sidm=o.sid*.0254;
- const T=C.clone().addScaledVector(w,Math.cos(th)*sidm).addScaledVector(u,-Math.sin(th)*sidm);
- const U=XR.U;U.uT.value.copy(T);let w1=w,u1=u;if(P.tilt){w1=w.clone().multiplyScalar(Math.cos(th)).addScaledVector(u,-Math.sin(th));u1=u.clone().multiplyScalar(Math.cos(th)).addScaledVector(w,Math.sin(th));}XR.irC=P.tilt?[P.bx+P.a*C.dot(r)+(o.ir.x-o.cr[0]),P.by-P.a*C.dot(u1)+(o.ir.y-o.cr[1])]:[o.ir.x,o.ir.y];U.uW.value.copy(w1);U.uR.value.copy(r);U.uU.value.copy(u1);U.uWir.value=C.dot(w1)-o.oid*.0254;U.uA.value=P.a;U.uBx.value=P.bx;U.uBy.value=P.by;U.uIrC.value.set(XR.irC[0],XR.irC[1]);U.uIrH.value.set(o.w/2,o.h/2);U.uD0.value=T.distanceTo(C);
+ // tube, CR and IR geometry from the world model (src/world/beam-geometry.mjs)
+ const B=PXWorld.BeamGeometry.beamFromTable({frame:F,scale:P.a,origin:[P.bx,P.by],crPx:o.cr,irPx:[o.ir.x,o.ir.y],depth:((P.tilt&&anLm(st.pj))?anLm(st.pj):lm).dot(w),angleDeg:o.ang*(P.angSign||1),sidIn:o.sid,oidIn:o.oid,tilt:!!P.tilt,sidMeasuredTo:XR.SID_MODE});XR.lastBeam=B;
+ const U=XR.U,A=a=>new V(...a);U.uT.value.copy(A(B.focal));XR.irC=B.ir.centerPx;U.uW.value.copy(A(B.ir.normal));U.uR.value.copy(A(B.ir.right));U.uU.value.copy(A(B.ir.up));U.uWir.value=B.ir.planeD;U.uA.value=P.a;U.uBx.value=P.bx;U.uBy.value=P.by;U.uIrC.value.set(XR.irC[0],XR.irC[1]);U.uIrH.value.set(o.w/2,o.h/2);U.uD0.value=B.sourceObjectDistance;
  const W=Math.round(o.w*(o.res||2)),H=Math.round(o.h*(o.res||2)),R=FIG.r;
  if(!XR.rt||XR.rt.width!==W||XR.rt.height!==H){if(XR.rt)XR.rt.dispose();XR.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});}
  if(!XR.cam)XR.cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10);
