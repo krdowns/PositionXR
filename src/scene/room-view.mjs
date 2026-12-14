@@ -175,14 +175,16 @@ export function createRoomView(host, api) {
   tag('ir-wall', housing, cover, standHandle);
   const pickables = [...roles.keys()];
   const HINT = {
-    'tube-move': 'Tube head: drag to move the tube along or across the table. Shift-drag to raise or lower it.',
+    'tube-move': 'Tube head: drag to move the tube along or across the table. Shift-drag (or drag the column) to raise or lower it.',
     'tube-height': 'Tube column: drag up or down to raise or lower the tube (changes SID).',
     'tube-angle': 'Angle dial: turn it to angle the tube. The focal spot stays put, so the CR moves across the patient.',
     'ir': 'Detector: drag to place the image receptor.',
     'ir-bucky': 'Bucky tray: drag along the table to move the IR under the patient.',
     'ir-wall': 'Wall Bucky: drag up or down (or sideways) to place the IR behind the patient.',
   };
-  const DEFAULT_HINT = 'Drag the tube head to move it (Shift-drag or the column to raise or lower it), the dial to angle it, and the IR to place it. Drag empty space to look around; scroll or pinch to zoom.';
+  const MOUSE_HINT = 'Drag the tube head to move it (Shift-drag or the column to raise or lower it), the dial to angle it, and the IR to place it. Drag empty space to look around; scroll or pinch to zoom.';
+  const TOUCH_HINT = 'Drag the tube head to move it, the column to raise or lower it, the dial to angle it, and the IR to place it. One finger on empty space looks around; pinch to zoom, two fingers to pan.';
+  let DEFAULT_HINT = window.matchMedia && matchMedia('(pointer: coarse)').matches ? TOUCH_HINT : MOUSE_HINT;
 
   // ---------- HUD
   hud.innerHTML = `
@@ -219,13 +221,24 @@ export function createRoomView(host, api) {
   catch { bevR = null; }
   const bevCam = new THREE.PerspectiveCamera(20, 4 / 3, 0.05, 6);
   bevSize.onclick = () => { show.big = !show.big; saveUi(); layoutBev(); apply(); };
-  bevImg.onclick = () => { show.big = !show.big; saveUi(); layoutBev(); apply(); };
+  bevImg.onclick = () => { if (bev.classList.contains('bev-flow')) return; show.big = !show.big; saveUi(); layoutBev(); apply(); };
   // size from the room's free space: below the readout, left of the toggles; larger on request
   function layoutBev() {
     const on = show.bev && !!bevR && !!model;
-    bev.hidden = !on; host.classList.toggle('bev-on', on); if (!on) return;
+    bev.hidden = !on; host.classList.toggle('bev-on', on && !bev.classList.contains('bev-flow')); if (!on) return;
     const W = host.clientWidth, H = host.clientHeight, top = elRead.offsetTop + elRead.offsetHeight + 10;
-    const chrome = 26 + bevRead.offsetHeight + 4, maxH = Math.max(90, H - top - 10 - chrome);
+    // narrow screens (phones): no room for an overlay, so the view sits below the 3D room at full width
+    const flow = W > 0 && W < 560;
+    if (flow && bev.parentNode !== host.parentNode) { host.after(bev); bev.classList.add('bev-flow'); }
+    else if (!flow && bev.parentNode !== hud) { hud.appendChild(bev); bev.classList.remove('bev-flow'); }
+    if (flow) {
+      const w = Math.min(W, 460); bev.style.width = w + 'px'; host.style.setProperty('--bev-w', '0px'); host.classList.remove('bev-on');
+      const h = Math.round(w * 0.75); bevImg.style.height = h + 'px'; bevR.setSize(w, h, false);
+      bevOv.width = Math.round(w * (window.devicePixelRatio || 1)); bevOv.height = Math.round(h * (window.devicePixelRatio || 1));
+      bevSize.hidden = true; return;
+    }
+    bevSize.hidden = false; host.classList.add('bev-on');
+    const chrome = bev.querySelector('.bev-head').offsetHeight + bevRead.offsetHeight + 4, maxH = Math.max(90, H - top - 10 - chrome);
     let w = Math.min(W * (show.big ? 0.5 : 0.32), show.big ? 420 : 280, maxH / 0.75);
     w = Math.max(150, Math.floor(w));
     bev.style.width = w + 'px'; host.style.setProperty('--bev-w', w + 'px');
@@ -409,7 +422,13 @@ export function createRoomView(host, api) {
   // ---------- direct manipulation
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const setRay = e => { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); };
-  const hitRole = e => { setRay(e); const h = ray.intersectObjects(pickables, false).find(x => x.object.visible && visibleChain(x.object)); return h ? { role: roles.get(h.object), point: h.point } : null; };
+  const hitAt = e => { setRay(e); const h = ray.intersectObjects(pickables, false).find(x => x.object.visible && visibleChain(x.object)); return h ? { role: roles.get(h.object), point: h.point } : null; };
+  // a fingertip covers several millimetres: for touch and pen, also try points around the contact (nearest ring first)
+  const hitRole = e => {
+    const h = hitAt(e); if (h || e.pointerType === 'mouse' || !e.pointerType) return h;
+    for (const r of [10, 20]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, p = { clientX: e.clientX + r * Math.cos(a), clientY: e.clientY + r * Math.sin(a) }; const q = hitAt(p); if (q) { setRay(e); return q; } }
+    setRay(e); return null;
+  };
   const visibleChain = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const toScreen = p => { const q = p.clone().project(camera), r = canvas.getBoundingClientRect(); return new THREE.Vector2(r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height); };
   const planeHit = plane => { const p = new THREE.Vector3(); return ray.ray.intersectPlane(plane, p) ? p : null; };
@@ -419,7 +438,9 @@ export function createRoomView(host, api) {
     request();
   };
   canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType && e.pointerType !== 'mouse' && DEFAULT_HINT !== TOUCH_HINT) { DEFAULT_HINT = TOUCH_HINT; if (!drag) elHint.textContent = DEFAULT_HINT; }
     if (!model || e.button !== 0) return;
+    if (drag) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // a second finger while moving equipment: ignored
     const h = hitRole(e); if (!h) return;
     controls.enabled = false; try { canvas.setPointerCapture(e.pointerId); } catch { } e.preventDefault(); canvas.focus();
     const f = V(model.focal), m = model;
@@ -443,10 +464,12 @@ export function createRoomView(host, api) {
       const c = V(m.ir.center), n = h.role === 'ir-wall' ? new THREE.Vector3(1, 0, 0) : h.role === 'ir-bucky' ? new THREE.Vector3(0, 1, 0) : V(m.ir.normal);
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, h.role === 'ir' ? c : h.point); drag = { role: h.role, plane, start: planeHit(plane) || h.point, center: c };
     }
+    drag.pointerId = e.pointerId;
     highlight(h.role); elHint.textContent = HINT[role];
   }, { capture: true });
   canvas.addEventListener('pointermove', e => {
-    if (!drag) { const h = model ? hitRole(e) : null, r = h ? h.role : null; if (r !== hover) { hover = r; highlight(r); canvas.style.cursor = r ? (r === 'tube-height' ? 'ns-resize' : r === 'tube-angle' ? 'alias' : 'grab') : ''; elHint.textContent = r ? HINT[r] : DEFAULT_HINT; } return; }
+    if (!drag) { if (e.pointerType && e.pointerType !== 'mouse') return; const h = model ? hitRole(e) : null, r = h ? h.role : null; if (r !== hover) { hover = r; highlight(r); canvas.style.cursor = r ? (r === 'tube-height' ? 'ns-resize' : r === 'tube-angle' ? 'alias' : 'grab') : ''; elHint.textContent = r ? HINT[r] : DEFAULT_HINT; } return; }
+    if (e.pointerId !== drag.pointerId) return;
     setRay(e); canvas.style.cursor = 'grabbing';
     const d = drag;
     if (d.role === 'tube-move' || d.role === 'tube-height') {
@@ -469,7 +492,7 @@ export function createRoomView(host, api) {
       api.setIR(nc.toArray());
     }
   });
-  const endDrag = e => { if (!drag) return; drag = null; controls.enabled = true; canvas.style.cursor = ''; try { canvas.releasePointerCapture(e.pointerId); } catch { } highlight(null); hover = null; elHint.textContent = DEFAULT_HINT; detentNote = ''; apply(); };
+  const endDrag = e => { if (!drag || e.pointerId !== drag.pointerId) return; drag = null; controls.enabled = true; canvas.style.cursor = ''; try { canvas.releasePointerCapture(e.pointerId); } catch { } highlight(null); hover = null; elHint.textContent = DEFAULT_HINT; detentNote = ''; apply(); };
   canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('pointerleave', () => { if (!drag && hover) { hover = null; highlight(null); elHint.textContent = DEFAULT_HINT; } });
   canvas.addEventListener('dblclick', e => { if (!model) return; setRay(e); const h = ray.intersectObjects(scene.children, true)[0]; const t = h ? h.point : V(model.part); const t0 = controls.target.clone(), s = performance.now(); tween = () => { const k = Math.min(1, (performance.now() - s) / 380); controls.target.lerpVectors(t0, t, k); controls.update(); if (k >= 1) tween = null; }; request(); });
@@ -486,7 +509,7 @@ export function createRoomView(host, api) {
   return {
     update(m, o = {}) { model = m; apply(); if (o.reframe && m) goView('operator', !this._shown); this._shown = true; },
     view: goView,
-    dispose() { ro.disconnect(); controls.dispose(); renderer.dispose(); if (bevR) bevR.dispose(); },
+    dispose() { ro.disconnect(); controls.dispose(); renderer.dispose(); if (bevR) bevR.dispose(); bev.remove(); },
     _debug: { camera, controls, scene, renderer, request, bevCam, bevR },
   };
 }

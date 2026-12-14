@@ -244,7 +244,8 @@ ul.pl li>b{width:auto;height:auto;display:inline;background:none;border-radius:0
 .bev-read .ok{color:#26B5A5;font-weight:600}
 .bev-read .warn{color:#E9A23B}
 .room-host.bev-on .rh-hint{left:calc(var(--bev-w,0px) + 20px)}
-@media(pointer:coarse){.rh-bev .bev-head{height:32px}.rh-bev .bev-head button{padding:4px 10px}}
+.rh-bev.bev-flow{position:relative;left:auto;bottom:auto;margin:10px auto 0;max-width:100%;box-shadow:none}.rh-bev.bev-flow .bev-img{cursor:default}
+@media(pointer:coarse){.rh-bev .bev-head{height:44px}.rh-bev .bev-head button{min-width:44px;font-size:16px}.rh-tog label{min-height:36px}.rh-tog input{width:20px;height:20px}}
 
 /* ---- exam picker (all screen sizes, Learning mode) */
 .exam-bar{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
