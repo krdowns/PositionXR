@@ -37,7 +37,18 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   main viewport. Own WebGL renderer, render on demand; the figure is drawn into it from `FIG.sc` through a
   patient-space camera. Dragging equipment writes `st.cr/st.sid/st.ang/st.ir` and calls `changed()`, so grading and
   the radiograph see the room set-up. `XR.OID_SOURCE`: 'table' (default; per body part, `OID_IN` in `expose.js`) or
-  'room' (OID measured in the room; changes most radiographs, awaiting approval).
+  'room' (OID measured in the room). The fixed values are a temporary compatibility measure (user decision
+  2026-12-13): the room OID becomes the source of truth once 3d/3e make positioning and anatomy accurate. For
+  development, `?oid=room` / `?oid=table` in the URL switches it and shows the source in the room readout.
+- **Tube's-eye view** (in `room-view.mjs`): inset camera at the focal spot along the CR; patient surface only (never
+  the bones: anatomy is seen on the radiograph), light field, crosshair, IR outline; in Learning mode the graded CR
+  target (`roomModel().target`, from `anTarget`) and the miss in anatomical words (`roomMissWords`). Below the room
+  on screens under 560 px. Settings in `pxr_room_ui_v1`.
+- **Side of a lateral**: `defSide(key)` in `state.js` (left lateral for `chestLat`, `spTLat`); `latView(g)` in
+  `figure.js` picks the 'sr' frame (IR on the patient's left) for those groups when `st.ps==='L'`.
+- **X-ray soft tissue of the hand and forearm** (`src/imaging/xray-skin.js`): the x-ray skin is skinned to the
+  figure's runtime hand rigs, and each x-ray digit is fitted rigidly into its skin finger, so bones stay inside the
+  soft tissue. `?xskin=0` keeps the old rigid meshes for comparison.
 - **Assets** were base64 strings in the HTML; now real files fetched at startup by `src/core/assets.js`:
   - `assets/models/patient.glb`: skinned human figure (35.6k vertices, 24 bones, no finger bones). Slimmed with
     `tools/slim-model.mjs` (unused textures and run/walk animations removed: 2.58 MB to 2.04 MB).
@@ -65,6 +76,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 | `src/scene/figure.js` | `FIG`, poses (`FPOSE`, `FIGX`), `figPose()` pose solver, `figInit()` |
 | `src/scene/hand-rig.js` | Runtime thumb, finger and forearm-twist rigging (re-weights the skin); `forearmTwist()` runs at the end of `figPose` |
 | `src/imaging/xray-init.js` | Builds x-ray meshes and fits them to the figure's skeleton; projection shaders |
+| `src/imaging/xray-skin.js` | `xraySkinInit()`, `xraySkinUpdate()`: hand/forearm x-ray soft tissue skinned to the figure; digit fit |
 | `src/imaging/xray-render.js` | `xrayImage()`: renders a radiograph for the current setup |
 | `src/scene/snapshots.js` | Renders the figure to PNG for the table/side views |
 | `src/scene/room-bridge.js` | Room model from the state; equipment drags back to the state (uses `room-view.mjs`) |
@@ -89,13 +101,17 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   `window.SWEEP_OPTS={compare:'phase3a'}; await (0,eval)(await (await fetch('/tests/browser/regression-sweep.js')).text())`
   (`save:'name'` writes a baseline to `tests/browser/baselines/` through the dev server). It seeds `Math.random`,
   runs every projection with "Show ideal" and with a fixed set of errors, and returns:
-  - **`gradingFingerprint`: `f34a8646`**, unchanged since the original. Must not change unless grading changes.
+  - **`gradingFingerprint`: `bd7d3860` current.** `f34a8646` from the original through Phase 3b. Changed by
+    (1) the hand x-ray fit: the "Show ideal" collimation text of handPA, handOB, handFan, wristPA, wristOB (the ideal
+    field comes from the bone extents; verdicts and scores identical), and (2) chestLat and spTLat starting as left
+    lateral. Must not change unless grading changes; record each change here with its reason.
   - `compare`: per-image mean/max difference of 48x48 thumbnails (radiographs and table view) against a baseline.
     Run the sweep on a freshly loaded page: the first exposure of a session differs by ~1/255 from later ones.
   - `fingerprint` (exact pixels): `c1ff9d` original/Three r147; `b223475` r187; `c4b4c0f4` Phase 3a (receptor SID);
-    **`129c7541` current** (forearm twist distributed along the forearm skin: distal forearm soft tissue on hand and
-    wrist radiographs, the arm in their table views; 16 images, bones identical). Baselines: `r147`, `r187`,
-    `phase3a`, `phase3b`.
+    `129c7541` Phase 3b (forearm twist distributed along the forearm skin: distal forearm soft tissue on hand and
+    wrist radiographs, the arm in their table views; 16 images, bones identical); **`9cab80f7` current** (Phase 3c:
+    hand, wrist, forearm and elbow bones fitted inside the soft tissue, 30 images incl. edge strips of chest obliques;
+    lateral chest and T-spine as left laterals, 6 images). Baselines: `r147`, `r187`, `phase3a`, `phase3b`, `phase3c`.
   Any intentional behaviour change will change it; record the new value here with the reason.
   `save` also writes full-resolution PNGs (git-ignored `tests/browser/baselines/<name>/`); `compare` diffs every image
   at full resolution, saves changed ones and `_report.json`, and links the viewer
@@ -128,5 +144,12 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   already assumed. The original renderer imaged at SID + OID (e.g. 45 in for a lateral T-spine set at 40 in).
   Grading unchanged; radiographs with large OID magnify slightly more (worst thumbnail mean diff 7/255).
 - 2026-12-13: The dev server binds to 127.0.0.1 only, because it accepts sweep baseline uploads.
+- 2026-12-13 (Phase 3b approval): fixed OID values stay for now as a temporary compatibility measure; the room OID
+  takes over after 3d/3e. Lateral chest and lateral T-spine start as left lateral; right lateral stays selectable.
+- 2026-12-13 (Phase 3c): the tube's-eye view never shows internal anatomy (user requirement): students see the
+  anatomy only on the radiograph, after the exposure.
+- 2026-12-13: Phase 3d requirements (foundational): natural, clinically real positioning techniques instead of rigid
+  whole-figure rotations, with real differences in patient position, IR and beam; clinically appropriate default
+  equipment per projection. Details in `docs/CHECKLIST.md` (3d).
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.

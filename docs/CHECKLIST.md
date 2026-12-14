@@ -42,14 +42,44 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
 - [x] Elbow "candy-wrapper" fixed: forearm twist spread along the forearm by 6 runtime twist bones per side
   (sweep `129c7541`: 16 hand/wrist images, soft tissue only; grading unchanged)
 - [ ] Upper-arm rotation (`st.hr`) still twists at the shoulder joint; same treatment if it shows
-- [ ] Decision pending: switch the radiograph to the room's measured OID (126/189 images change; wait for 3d poses)
+- [x] OID: fixed per-part values stay the source of magnification for now (user decision 2026-12-13, temporary). The
+  room-measured OID becomes the source of truth once 3d/3e make positioning and anatomy accurate. Development switch:
+  `?oid=room` / `?oid=table` in the URL (shown in the room readout as "Magnification uses ... dev")
+- [x] Lateral chest and lateral T-spine start as left lateral (left side to the IR); right lateral is still selectable
+- [x] Radiograph bones stay inside the soft tissue: hand, wrist and forearm skin is skinned to the x-ray bones
+  (`src/imaging/xray-skin.js`), each digit fitted to its skin finger (PA hand thumb no longer sits between digits 1 and 2)
 - [ ] Seated/long-sitting stations are display poses of the upright figure (legs bent for display only); 3d replaces them
 - [ ] Lateral lying poses: the hanging arm or head props the part off the table, inflating the measured OID (HUD says so)
-- [ ] Lateral chest and lateral T-spine image the patient's right side against the IR (original convention); standard is left
-- [ ] Table view stays sticky on phones; the room card is above it (revisit with 3c layout)
-### 3c-3f
-- [ ] 3c: Tube's-eye inset with collimator light field, guides and readouts
-- [ ] 3d: Body positions incl. all decubitus; region-based posing; neutral exam start
+- [ ] Decision pending: lateral radiograph display (now shown as the tube sees it; mirror so the patient faces left?)
+### 3c: Tube's-eye view (done 2026-12-13)
+- [x] Inset in the room (bottom left; below the room on phones): view from the focal spot along the CR, showing the
+  patient's surface only (no anatomy before the exposure), collimator light field with the outside dimmed, crosshair
+  shadow, CR point, IR outline (dashed) and centre
+- [x] Learning mode: positioning landmark (the graded CR target) with its name, the CR's miss in anatomical words
+  (superior/inferior, patient's left/right, anterior/posterior; limbs: proximal/distal, thumb/little-finger side,
+  medial/lateral, palmar/dorsal), field on/past the IR. Practical exam: field size only
+- [x] Toggle and size remembered on the device (`pxr_room_ui_v1`)
+- [x] Touch: one finger per piece of equipment, finger-sized picking, touch hints, 44 px controls; synthetic-event and
+  phone/tablet viewport checks
+- [ ] Touch on real devices (tablet, touchscreen laptop) before the room interface counts as complete
+- [ ] Phone layout: the room's readout is tall when it carries a note; table view stays sticky below
+### 3d: Natural, clinically real positioning (requirements from the user, 2026-12-13; foundational, not cosmetic)
+- [ ] No rigid whole-figure rotations to reach a projection: the patient is positioned the way a radiographer would
+  (example: lateral knee lying on the side, not the supine figure rotated so one side hovers over the table)
+- [ ] Positioning techniques per projection where several are clinically used, each a real difference in patient
+  position, IR and beam (lateral knee: lateral recumbent; cross-table lateral, supine with a vertical IR and horizontal
+  CR; modified leg/patient rotation). Applies to the whole library: lower and upper extremities, shoulder, spine,
+  skull, chest and abdomen, seated and upright, cross-table and decubitus
+- [ ] Believable contact with table, detector and supports; arms and legs rest, never hang in the air or cut the table
+- [ ] Anatomically plausible joint bending and rotation; head, shoulders, pelvis and limbs positionable independently
+- [ ] The selected technique drives the anatomy, IR orientation, CR and the radiograph; gravity and supports as far as
+  the model allows
+- [ ] Hanging-arm and head problems that inflate OID (above); believable seated and long-sitting positions
+- [ ] Clinically appropriate default equipment per projection, reviewed across the library: wall Bucky (PA/lateral
+  chest, upright abdomen, upright spine), table Bucky or tabletop (supine abdomen, pelvis, hips; extremities),
+  horizontal beam with vertical IR (cross-table), later portable (mobile unit and detector). The user's message on this
+  was cut off after "distinguish between the table Bucky, tabletop IR, upright wall B..."; rest to be confirmed
+### 3e-3f
 - [ ] 3e: 3D bones replace the legacy SVG; 3D landmark markers
 - [ ] 3f: Grading on world coordinates; table-view adapter removed
 - [x] Interactive 3D viewport (orbit, zoom) with table/Bucky, tube and IR as 3D objects (3b)
