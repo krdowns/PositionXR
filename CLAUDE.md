@@ -169,6 +169,10 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   `/tests/browser/image-diff.html?b=<name>` (baseline / current / amplified difference, 1:1 zoom, hold F to flicker).
 - **Geometry validation** (`tests/browser/geometry-validation.js`, run like the sweep): images a bead phantom with the
   real renderer and checks magnification, angled SID and OID offsets against hand trigonometry (1% tolerance).
+- **Device test** (`tests/browser/device-test.js`, run like the sweep, or the spike build's Device test button): WebGL
+  capabilities, the x-ray half-float readback, load times, first and cached pose solves, frame rate while dragging the
+  CR, 50 exposures (time, image means, JS heap). Desktop reference (Intel Iris Xe laptop, Chrome): readback ok, first
+  pose solve 260-390 ms, cached 11-22 ms, drag 60 fps, exposure median 50 ms (p95 87 ms).
 - **Unit tests** (`tests/unit/`, Node test runner, `npm test`). `tests/unit/helpers/load-app.mjs` loads the real
   classic scripts (config, storage, base, projections, state, technique, practical) into a Node `vm` context with
   minimal DOM stubs, so tests exercise the shipped code. Covered: technique recommendations, mAs/kVp/SID/grid/AEC

@@ -4,8 +4,21 @@
     {
       "name": "positionxr",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["tools/serve.mjs", "8765"],
+      "runtimeArgs": [
+        "tools/serve.mjs",
+        "8765"
+      ],
       "port": 8765
+    },
+    {
+      "name": "positionxr-www",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "tools/serve.mjs",
+        "8766",
+        "www"
+      ],
+      "port": 8766
     }
   ]
 }
