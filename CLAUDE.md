@@ -30,6 +30,14 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   (`world-global.mjs`). The x-ray renderer takes its beam from it. **SID is measured focal spot to IR along the
   CR** (`XR.SID_MODE='receptor'`); the original app put the IR a further OID behind SID (`'object'`, kept only
   for comparison).
+- **Room model** (`src/world/room-layout.mjs`, pure, unit-tested): generic room dimensions, the station for each
+  projection (table, wall stand, cross-table, seated, long-sitting, floor detector), the receptor (Bucky only for grid
+  exams), the rigid patient-to-room transform and resting placement. Exposed as `PXWorld.RoomLayout`.
+- **3D room** (`src/scene/room-view.mjs` = `PXRoom`; `src/scene/room-bridge.js` = `roomModel()`, `roomUpdate()`): the
+  main viewport. Own WebGL renderer, render on demand; the figure is drawn into it from `FIG.sc` through a
+  patient-space camera. Dragging equipment writes `st.cr/st.sid/st.ang/st.ir` and calls `changed()`, so grading and
+  the radiograph see the room set-up. `XR.OID_SOURCE`: 'table' (default; per body part, `OID_IN` in `expose.js`) or
+  'room' (OID measured in the room; changes most radiographs, awaiting approval).
 - **Assets** were base64 strings in the HTML; now real files fetched at startup by `src/core/assets.js`:
   - `assets/models/patient.glb`: skinned human figure (35.6k vertices, 24 bones, no finger bones). Slimmed with
     `tools/slim-model.mjs` (unused textures and run/walk animations removed: 2.58 MB to 2.04 MB).
@@ -58,6 +66,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 | `src/imaging/xray-init.js` | Builds x-ray meshes and fits them to the figure's skeleton; projection shaders |
 | `src/imaging/xray-render.js` | `xrayImage()`: renders a radiograph for the current setup |
 | `src/scene/snapshots.js` | Renders the figure to PNG for the table/side views |
+| `src/scene/room-bridge.js` | Room model from the state; equipment drags back to the state (uses `room-view.mjs`) |
 | `src/services/accounts.js` | `PXR`: Supabase sign-in, attempt sync, progress dialog |
 | `src/physics/technique.js` | `PXT`: technique recommendations, exposure/IQ model |
 | `src/exam/practical.js` | `PXE`: practical exam mode, `grade()`, history (`HX`) |
@@ -85,6 +94,11 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   - `fingerprint` (exact pixels): `c1ff9d` original/Three r147; `b223475` r187; **`c4b4c0f4` current** (Phase 3a,
     receptor SID). Baselines: `r147`, `r187`, `phase3a`.
   Any intentional behaviour change will change it; record the new value here with the reason.
+  `save` also writes full-resolution PNGs (git-ignored `tests/browser/baselines/<name>/`); `compare` diffs every image
+  at full resolution, saves changed ones and `_report.json`, and links the viewer
+  `/tests/browser/image-diff.html?b=<name>` (baseline / current / amplified difference, 1:1 zoom, hold F to flicker).
+- **Geometry validation** (`tests/browser/geometry-validation.js`, run like the sweep): images a bead phantom with the
+  real renderer and checks magnification, angled SID and OID offsets against hand trigonometry (1% tolerance).
 - **Unit tests** (`tests/unit/`, Node test runner, `npm test`). `tests/unit/helpers/load-app.mjs` loads the real
   classic scripts (config, storage, base, projections, state, technique, practical) into a Node `vm` context with
   minimal DOM stubs, so tests exercise the shipped code. Covered: technique recommendations, mAs/kVp/SID/grid/AEC

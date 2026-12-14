@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beamFromTable, projectToIR, magnificationAt, tableFromFocal, INCH_M, vec } from '../../src/world/beam-geometry.mjs';
+import { beamFromTable, projectToIR, magnificationAt, tableFromFocal, irPxFromCenter, INCH_M, vec } from '../../src/world/beam-geometry.mjs';
 
 const frontal = { r: [1, 0, 0], u: [0, 1, 0], w: [0, 0, 1] };
 const base = { frame: frontal, scale: 400, origin: [300, 400], crPx: [300, 400], irPx: [300, 400], depth: 0.1, angleDeg: 0, sidIn: 40, oidIn: 0 };
@@ -96,5 +96,23 @@ test('works for every projection frame orientation (lateral and axial views)', (
     const b = beamFromTable({ ...base, frame, oidIn: 2 });
     near(b.sourceImageDistance, 40 * INCH_M, 1e-12);
     nearV(projectToIR(b, b.crEntry), [300, 400], 1e-9);
+  }
+});
+
+test('tableFromFocal inverts tilted (cross-table) set-ups too', () => {
+  for (const angleDeg of [0, 12, -20]) {
+    const p = { ...base, crPx: [310, 390], angleDeg, oidIn: 2, sidIn: 40, tilt: true };
+    const b = beamFromTable(p);
+    const back = tableFromFocal({ frame: frontal, scale: 400, origin: [300, 400], focal: b.focal, angleDeg, depth: p.depth, oidIn: 2, tilt: true });
+    nearV(back.crPx, p.crPx, 1e-9);
+    near(back.sidIn, 40, 1e-9);
+  }
+});
+
+test('irPxFromCenter inverts the IR placement, ordinary and tilted', () => {
+  for (const tilt of [false, true]) for (const angleDeg of [0, 15]) {
+    const p = { ...base, crPx: [310, 390], irPx: [330, 370], angleDeg, oidIn: 2, tilt };
+    const b = beamFromTable(p);
+    nearV(irPxFromCenter(p, b.ir.center), [330, 370], 1e-9);
   }
 });

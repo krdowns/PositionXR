@@ -21,15 +21,36 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
 - [x] Sweep split: grading fingerprint (unchanged, `f34a8646`) plus thumbnail image comparison against saved baselines
 - [x] World model: beam geometry module (focal spot, CR, IR, SID/OID, magnification) drives the x-ray renderer; 10 unit tests
 - [x] SID measured focal spot to IR (was SID + OID in the renderer); measured and documented
-### 3b-3f
-- [ ] 3b: 3D room (generic table with Bucky, wall Bucky, ceiling tube crane, IR), main viewport, camera, draggable equipment
+- [x] Carried forward: independent geometry validation (6 textbook reference tests; browser phantom check of the real
+  renderer, 13/13 within 1%); full-resolution image diffs with a viewer (`tests/browser/image-diff.html`)
+### 3b: 3D radiographic room (done 2026-12-13)
+- [x] Room model (`src/world/room-layout.mjs`, 8 unit tests): generic room dimensions, stations (table, wall stand,
+  cross-table, seated at the table, long-sitting, seated with a floor detector), receptor per station (Bucky only for
+  grid exams), patient resting on the support, tube crane travel, detents
+- [x] Room view (`src/scene/room-view.mjs`): table with height, Bucky tray and handle; wall stand with AEC chamber
+  marks; ceiling rails, bridge and telescoping column; tube housing, collimator, handle and angle dial; detectors;
+  stool; beam pyramid and CR; hidden-IR outline. Render on demand, separate renderer, patient drawn in the same frame
+- [x] Navigation: orbit, pan, zoom, kept inside the room; viewpoints Operator, Head end, Foot end, Far side, Overview;
+  double-click to focus
+- [x] Direct manipulation writes to the same state as the controls (grading and radiograph see the room set-up):
+  tube head drag (travel), column or Shift-drag (height), dial (angle about the axle, focal spot fixed), Bucky tray
+  handle, wall Bucky, detectors; detents at SID 40/48/72, 0 degrees and CR centred on the IR; keyboard equivalents
+- [x] HUD: station and receptor, SID, angle, measured OID (Learning mode only), CR-to-IR centring, travel warnings
+- [x] `beam-geometry.mjs`: `tableFromFocal` handles tilted (cross-table) receptors; `irPxFromCenter` inverse (12 tests)
+- [x] `XR.OID_SOURCE` ('table' default, 'room' = measured in the room). Sweep with 'table': unchanged (`c4b4c0f4`)
+- [ ] Decision pending: switch the radiograph to the room's measured OID (126/189 images change; wait for 3d poses)
+- [ ] Seated/long-sitting stations are display poses of the upright figure (legs bent for display only); 3d replaces them
+- [ ] Lateral lying poses: the hanging arm or head props the part off the table, inflating the measured OID (HUD says so)
+- [ ] Lateral chest and lateral T-spine image the patient's right side against the IR (original convention); standard is left
+- [ ] Table view stays sticky on phones; the room card is above it (revisit with 3c layout)
+### 3c-3f
 - [ ] 3c: Tube's-eye inset with collimator light field, guides and readouts
 - [ ] 3d: Body positions incl. all decubitus; region-based posing; neutral exam start
 - [ ] 3e: 3D bones replace the legacy SVG; 3D landmark markers
 - [ ] 3f: Grading on world coordinates; table-view adapter removed
-- [ ] Interactive 3D viewport (orbit, zoom) with table/Bucky, tube and IR as 3D objects
+- [x] Interactive 3D viewport (orbit, zoom) with table/Bucky, tube and IR as 3D objects (3b)
 - [ ] Patient body positions: supine, prone, upright, seated, lateral and decubitus
-- [ ] Move and rotate the patient directly; tube longitudinal/transverse travel, height, swivel
+- [ ] Move and rotate the patient directly; tube swivel (travel, height and angle done in 3b)
 - [ ] Alignment guides and measurement readouts (CR to landmark, SID, angle, MSP/IR)
 
 ## Phase 4: Learning mode

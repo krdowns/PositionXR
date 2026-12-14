@@ -6,6 +6,8 @@ XR.cam=null;
 // magnification and unsharpness model in expose.js / practical.js. 'object' reproduces the original app, which put the
 // focal spot SID from the object and the IR a further OID behind it (kept for comparison only).
 XR.SID_MODE='receptor';
+// Where the radiograph's OID comes from: 'table' (per body part, expose.js OID_IN) or 'room' (measured in the 3D room).
+XR.OID_SOURCE='table';
 function legClip(g,extra){if(!FIG.ready||(g!=='ft'&&g!=='an'))return null;const n=st.ps==='L'?'Left':'Right',B=FIG.B,A=new THREE.Vector3(),K=new THREE.Vector3();B[n+'Foot'].getWorldPosition(A);B[n+'Leg'].getWorldPosition(K);const ax=K.sub(A).normalize();return{n:ax,d:ax.dot(A)+extra};}
 function xrayScope(g){const sd=st.ps==='L'?'l':'r',arm=st.ps==='L'?3:2,leg=st.ps==='L'?5:4,nm=(a)=>a.map(x=>x+'_'+sd);
  if(['elF','elL','faF','faL','hnM','hnW','hnF','hn'].includes(g))return{layers:[arm],bones:new Set(nm(['humerus','forearm','hand']))};

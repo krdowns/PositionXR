@@ -207,3 +207,26 @@ dialog.pxd input{background:var(--bg)}
 ul.pl li>b{width:auto;height:auto;display:inline;background:none;border-radius:0}
 /* touch */
 @media(pointer:coarse){button,select{min-height:44px}input[type=range]{height:36px}input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-11px}.num{width:72px;font-size:16px;padding:6px}.ctab button{padding:11px 14px}.seg button{padding:10px 16px}}
+
+/* ---- 3D x-ray room (Phase 3b) */
+.room-card{margin-bottom:16px;padding:12px 14px}
+.room-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:8px}
+.room-head h2{margin:0}.room-head .hint{margin:0}
+.room-view{position:relative;height:min(62vh,620px);min-height:340px;border-radius:10px;overflow:hidden;background:#cbd4dd}
+.room-canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.room-canvas:focus-visible{box-shadow:inset 0 0 0 3px #3185D8}
+.room-hud{position:absolute;inset:0;pointer-events:none;font-size:13px;color:#E9EFF5}
+.room-hud>*{pointer-events:auto}
+.rh-read{position:absolute;left:10px;top:10px;min-width:210px;background:rgba(16,28,44,.86);border:1px solid rgba(49,133,216,.45);border-radius:8px;padding:8px 10px;display:grid;gap:3px}
+.rh-read>div{display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+.rh-read span{color:#a9b9cc}.rh-read b{font-variant-numeric:tabular-nums}.rh-read em{font-style:normal;font-size:11px;color:#26B5A5;margin-left:6px}
+.rh-read .rh-st{display:block;font-weight:600;color:#fff;margin-bottom:2px}
+.rh-read .rh-warn{display:block;color:#E9A23B}
+.rh-views{position:absolute;right:10px;top:10px;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:60%}
+.rh-views button{background:rgba(16,28,44,.86);color:#E9EFF5;border:1px solid rgba(49,133,216,.45);border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer}
+.rh-views button:hover,.rh-views button:focus-visible{background:#3185D8;border-color:#3185D8}
+.rh-tog{position:absolute;right:10px;bottom:10px;display:flex;gap:10px;background:rgba(16,28,44,.86);border-radius:6px;padding:5px 9px}
+.rh-tog label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.rh-hint{position:absolute;left:10px;bottom:10px;right:230px;margin:0;background:rgba(16,28,44,.78);border-radius:6px;padding:5px 9px;color:#E9EFF5}
+@media(max-width:820px){.room-view{height:52vh;min-height:280px}.rh-hint{display:none}.rh-read{font-size:12px;min-width:0}.rh-views{max-width:55%}.rh-views button{padding:7px 8px}}
+.room-host{user-select:none;-webkit-user-select:none}

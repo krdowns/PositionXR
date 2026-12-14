@@ -7,7 +7,7 @@ function sync(){
  $('oa').textContent=fa(st.ang);$('oo').textContent=fo(st.obl);{const ob=PJ[st.pj].ob||['medial','lateral'];$('ol').textContent=`Part rotation (– ${ob[1]}, + ${ob[0]})`};$('or').textContent=st.rot+'°';
  $('ori').textContent=st.land?'Crosswise':'Lengthwise';$('pj').value=st.pj;$('note').textContent=PJ[st.pj].note;
 }
-function changed(){sync();try{PXT.sync();}catch(e){}try{UIT.sync();}catch(e){}if(typeof syncNums==='function')syncNums();drawStage();drawSide();if(exposed)$('res').classList.add('stale');}
+function changed(){sync();try{PXT.sync();}catch(e){}try{UIT.sync();}catch(e){}if(typeof syncNums==='function')syncNums();drawStage();drawSide();if(typeof roomUpdate==='function')roomUpdate();if(exposed)$('res').classList.add('stale');}
 function clearOut(){$('xr').innerHTML='<p class="hint">Take an exposure to see the image.</p>';$('res').innerHTML='<h2>Evaluation</h2><p class="hint">Your position is checked against the standard for the selected projection.</p>';$('res').classList.remove('stale');}
 const GL={hand:'Hand',wrist:'Wrist',foot:'Foot',ankle:'Ankle',knee:'Knee',elbow:'Elbow',forearm:'Forearm',humerus:'Humerus',chest:'Chest',abd:'Abdomen',pel:'Pelvis and hip',sp:'Spine',sh:'Shoulder girdle',sk:'Skull and facial bones'};
 $('pj').innerHTML=Object.entries(GL).map(([g,l])=>`<optgroup label="${l}">`+Object.entries(PJ).filter(([k])=>k.startsWith(g)).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')+'</optgroup>').join('');

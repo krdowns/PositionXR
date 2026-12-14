@@ -92,11 +92,24 @@ export function magnificationAt(beam, X) {
  * Inverse for an ordinary (non-tilted) set-up: where the crosshair and SID land for a given focal spot and tube
  * angle. Used when the tube is moved directly in the 3D room.
  */
-export function tableFromFocal({ frame: { r, u, w }, scale, origin: [ox, oy], focal, angleDeg, depth, oidIn, sidMeasuredTo = 'receptor' }) {
+export function tableFromFocal({ frame: { r, u, w }, scale, origin: [ox, oy], focal, angleDeg, depth, oidIn, sidMeasuredTo = 'receptor', tilt = false }) {
   const th = angleDeg * DEG, back = combo([w, Math.cos(th)], [u, -Math.sin(th)]);
   // CR from the focal spot along -back meets the object plane dot(X, w) = depth
   const t = (dot(focal, w) - depth) / dot(back, w), C = sub(focal, mul(back, t));
-  const oid = oidIn * INCH_M, cosTheta = dot(back, w);
+  const oid = oidIn * INCH_M, cosTheta = tilt ? 1 : dot(back, w);   // a tilted (cross-table) IR stays perpendicular to the CR
   const sid = sidMeasuredTo === 'object' ? t : t + oid / cosTheta;
   return { crPx: [ox + scale * dot(C, r), oy - scale * dot(C, u)], sidIn: sid / INCH_M };
+}
+
+/**
+ * Inverse of the IR placement: the table-view IR position (px) that puts the receptor centre at patient-space point X
+ * (X is projected onto the IR plane). Takes the same parameters as beamFromTable (irPx is ignored).
+ */
+export function irPxFromCenter(p, X) {
+  const b = beamFromTable({ ...p, irPx: p.crPx }), { r, u, scale, origin: [ox, oy] } = b.projection;
+  const at = Y => [ox + scale * dot(Y, r), oy - scale * dot(Y, u)];
+  if (!p.tilt) return at(X);
+  // tilted receptor: its centre is placed relative to the CR entry point (see beamFromTable)
+  const c = at(X), c0 = at(b.crEntry);
+  return [p.crPx[0] + c[0] - c0[0], p.crPx[1] + c[1] - c0[1]];
 }

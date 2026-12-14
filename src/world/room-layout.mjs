@@ -104,7 +104,7 @@ export function patientRotation(station, frame, facing) {
     case 'table':      return rotationFromPairs(frame.w, [0, 1, 0], up, [-1, 0, 0]);   // beam down, head to the head end
     case 'wall':       return rotationFromPairs(frame.w, [1, 0, 0], up, [0, 1, 0]);    // beam toward the wall (-x), upright
     case 'crossTable': return rotationFromPairs(anterior, [0, 1, 0], up, [-1, 0, 0]);  // supine, head to the head end
-    case 'seatedArm':  return rotationFromPairs(up, [0, 1, 0], facing, [0, 0, -1]);    // facing across the table (-z)
+    case 'seatedArm':  return rotationFromPairs(up, [0, 1, 0], facing, [0, 0, 1]);     // seated on the far side, facing the operator (+z)
     case 'longSit':    return rotationFromPairs(up, [0, 1, 0], facing, [1, 0, 0]);     // legs toward the foot end
     case 'seatedFoot': return rotationFromPairs(up, [0, 1, 0], facing, [1, 0, 0]);
     default: throw new Error('unknown station ' + station);
@@ -131,6 +131,8 @@ export function placePatient(station, receptor, ext) {
       let ty = T.top - ext.min[1];
       if (receptor === 'tabletopDetector') ty = Math.max(ty, detTop(T.top) - ext.irMin[1]);
       t = [0.10 - ext.hips[0], ty, T.centerZ - ext.hips[2]];
+      if (ext.irMin[1] - ext.min[1] > 0.03)
+        notes.push(`The part is held ${((ext.irMin[1] - ext.min[1]) / INCH_M).toFixed(1)} in off the table by another body part (this pose cannot yet move the arms or head out of the way), so OID is larger than in practice.`);
       if (receptor === 'tableBucky') irPlane = { axis: 'y', value: T.top - T.buckyGap };
       if (receptor === 'tabletopDetector') irPlane = { axis: 'y', value: sensor(T.top) };
       break;
@@ -146,8 +148,8 @@ export function placePatient(station, receptor, ext) {
       const ty = -ext.min[1];
       tableTop = (ext.irMin[1] + ty) - D.thickness;
       if (tableTop < T.minTop || tableTop > T.maxTop) { notes.push(`table height ${tableTop.toFixed(2)} m is outside its ${T.minTop}-${T.maxTop} m range`); }
-      const edge = T.centerZ + T.width / 2;
-      const tz = Math.max(-0.05 - ext.part[2], edge + 0.24 - ext.hips[2]);       // part over the table, hips clear of its edge
+      const edge = T.centerZ - T.width / 2;                                        // the far edge of the table
+      const tz = Math.min(0.05 - ext.part[2], edge - 0.24 - ext.hips[2]);         // part over the table, hips clear of its edge
       t = [0.35 - ext.part[0], ty, tz];
       irPlane = { axis: 'y', value: sensor(tableTop) };
       stool = { x: ext.hips[0] + t[0], z: ext.hips[2] + t[2], top: Math.max(0.3, ext.hips[1] + ty - 0.10) };
