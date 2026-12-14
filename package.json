@@ -9,9 +9,17 @@
     "test": "node --test tests/unit/",
     "build:web": "node tools/build-web.mjs --env production",
     "build:web:dev": "node tools/build-web.mjs --env development",
-    "serve:www": "node tools/serve.mjs 8766 www"
+    "serve:www": "node tools/serve.mjs 8766 www",
+    "spike:build": "node tools/build-web.mjs --env development && node tools/spike-device-test.mjs && npx cap sync android",
+    "spike:build:ios": "node tools/build-web.mjs --env development && node tools/spike-device-test.mjs && npx cap sync ios"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
   }
 }

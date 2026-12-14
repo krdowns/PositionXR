@@ -1,0 +1,8 @@
+{
+  "appId": "dev.positionxr.spike",
+  "appName": "PositionXR Spike",
+  "webDir": "www",
+  "backgroundColor": "#0B1119",
+  "android": { "webContentsDebuggingEnabled": true },
+  "ios": { "webContentsDebuggingEnabled": true }
+}
