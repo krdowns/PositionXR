@@ -350,3 +350,10 @@ dialog.pxd::backdrop{background:rgba(5,10,16,.6)}
  body.film-open .side{bottom:calc(59px + env(safe-area-inset-bottom));display:flex}
  body.film-open .actions{display:flex}
 }
+
+/* ---- safe areas (notch, status bar, rounded corners) when the page is drawn edge to edge (viewport-fit=cover:
+   iPhone browsers and the native apps). Zero on desktops, so nothing changes there. */
+.topbar{padding-top:max(8px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+body.film-open .side{padding-top:max(14px,calc(env(safe-area-inset-top) + 10px))}
+@media (max-width:899px){.topbar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}}
+@media (max-width:599px){.topbar{padding-top:max(6px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}}
