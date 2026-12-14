@@ -9,11 +9,14 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
 
 ## Phase 2: Architecture
 - [x] 2a. Split the single file into assets, stylesheet and ordered scripts; behaviour identical (sweep `c1ff9d`)
-- [ ] 2b. Pin Three.js via an import map; convert subsystems to ES modules as they are rebuilt
-- [ ] 2c. Storage interface (local first, Supabase adapter); remove dead code (legacy `mk` stub, unused lc clipping block, unused model textures)
-- [ ] 2d. Unit tests for technique physics, tolerance scoring and grading
+- [x] 2b. Storage service (`STORE`) and config module (`APP_CONFIG`); progress keys unchanged
+- [x] 2b. Dead code removed: `mk` landmark stub, unreachable clipping block in `figImg`; model slimmed (textures, animations)
+- [x] 2b. 22 unit tests: technique physics, tolerance scoring, grading, history storage, asset integrity (sweep still `c1ff9d`)
+- [ ] Moved to Phase 3: Three.js upgrade and import map; ES module conversion happens per subsystem as it is rebuilt
+- [ ] Legacy SVG anatomy is NOT dead: it draws "Show bones on the table view" and the no-WebGL fallback. Replace in Phase 3.
 
 ## Phase 3: Positioning environment
+- [ ] Upgrade Three.js (import map, ES module build) and verify rendering against the sweep and screenshots
 - [ ] Interactive 3D viewport (orbit, zoom) with table/Bucky, tube and IR as 3D objects
 - [ ] Patient body positions: supine, prone, upright, seated, lateral and decubitus
 - [ ] Move and rotate the patient directly; tube longitudinal/transverse travel, height, swivel
@@ -54,6 +57,7 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
   `legClip`) Three.js' clipping chunk uses `mvPosition`, so the program fails and soft tissue is missing from those
   radiographs. Console shows `'mvPosition' : undeclared identifier`.
 - Heart mesh is loaded but never placed in the x-ray scene (no cardiac shadow on chest images).
-- Landmark markers on the table view never draw (`mk` is an empty stub).
+- Landmark markers on the table view never drew (`mk` was an empty stub, now removed); landmark names are listed as text under the view. Real markers come with the Phase 3 viewport.
+- Switching projection leaves SID at 40 in, so chest projections are over-exposed until the student sets 72 in. That is intended (choosing SID is part of the task) but Learning mode should say so.
 - Side view always shows a supine patient, even for upright projections.
 - Anatomy labels on the radiograph overlap.

@@ -27,11 +27,9 @@ function figImg(){
  const P=FP(g);figPose(P,null,g);
  const[vx,vy,vw,vh]=vbox(),cam=new THREE.OrthographicCamera((vx-P.bx)/P.a,(vx+vw-P.bx)/P.a,(P.by-vy)/P.a,(P.by-vy-vh)/P.a,.1,20);
  if(P.v==='f'){cam.position.set(0,0,5);FIG.dl.position.set(1,2,3);}else if(P.v==='b'){cam.position.set(0,0,-5);cam.rotation.y=Math.PI;FIG.dl.position.set(-1,2,-3);}else if(P.v==='ta'){const F=FRM(P);cam.position.set(0,5,0);cam.up.set(...F.u);cam.lookAt(0,0,0);FIG.dl.position.set(1,3,2);}else if(P.v==='tn'){cam.position.set(0,5,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0);FIG.dl.position.set(1,3,-2);}else if(P.v==='t'){cam.position.set(0,5,0);cam.up.set(0,0,1);cam.lookAt(0,0,0);FIG.dl.position.set(1,3,2);}else if(P.v==='sr'){cam.position.set(-5,0,0);cam.rotation.y=-Math.PI/2;FIG.dl.position.set(-3,2,1);}else{cam.position.set(5,0,0);cam.rotation.y=Math.PI/2;FIG.dl.position.set(3,2,1);}
- const lc=null;FIG.r.localClippingEnabled=true;{let pl=[];if(lc){const V=THREE.Vector3,A=new V(),O=new V(),nm=st.ps==='L'?'Left':'Right',om=st.ps==='L'?'Right':'Left';FIG.B[nm+'Foot'].getWorldPosition(A);FIG.B[om+'Foot'].getWorldPosition(O);const ax=lc.n,b1=new V().crossVectors(ax,Math.abs(ax.y)>.9?new V(1,0,0):new V(0,1,0)).normalize(),b2=new V().crossVectors(ax,b1).normalize(),Pl=THREE.Plane;pl=[new Pl(ax.clone().negate(),lc.d)];for(const b of [b1,b2]){pl.push(new Pl(b.clone(),.26-b.dot(A)*-1-b.dot(A)*0+0));}
-  pl=[pl[0],new Pl(b1.clone(),.26-b1.dot(A)),new Pl(b1.clone().negate(),.26+b1.dot(A)),new Pl(b2.clone(),.26-b2.dot(A)),new Pl(b2.clone().negate(),.26+b2.dot(A))];const od=O.clone().sub(A);if(od.length()>.05){const m=od.clone().normalize();pl.push(new Pl(m.clone().negate(),od.length()*.5+m.dot(A)));}
-  if(!FIG.cap){FIG.cap=new THREE.Mesh(new THREE.CircleGeometry(.05,28),new THREE.MeshStandardMaterial({color:0xa97a5a,roughness:.9,side:THREE.DoubleSide}));FIG.sc.add(FIG.cap);}FIG.cap.position.copy(A).addScaledVector(ax,.32);FIG.cap.quaternion.setFromUnitVectors(new V(0,0,1),ax);FIG.cap.visible=true;}
-  else if(FIG.cap)FIG.cap.visible=false;FIG.sc.traverse(o=>{if(o.isSkinnedMesh)o.material.clippingPlanes=pl;});}
- FIG.r.render(FIG.sc,cam);if(FIG.cap)FIG.cap.visible=false;
+ // the figure is drawn whole: clear any clipping planes left on the shared skin material
+ FIG.r.localClippingEnabled=true;FIG.sc.traverse(o=>{if(o.isSkinnedMesh)o.material.clippingPlanes=[];});
+ FIG.r.render(FIG.sc,cam);
  const u=FIG.r.domElement.toDataURL('image/png');FIG.keys.push(key);FIG.cache[key]=u;if(FIG.keys.length>14)delete FIG.cache[FIG.keys.shift()];return u;
 }
 

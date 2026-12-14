@@ -22,7 +22,8 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   names are visible to every later script. **Order matters**: a script may only *use at load time* what earlier
   scripts defined. This is a transitional step (Phase 2a); subsystems move to ES modules as they are rebuilt.
 - **Assets** were base64 strings in the HTML; now real files fetched at startup by `src/core/assets.js`:
-  - `assets/models/patient.glb`: skinned human figure (35.6k vertices, 24 bones, no finger bones).
+  - `assets/models/patient.glb`: skinned human figure (35.6k vertices, 24 bones, no finger bones). Slimmed with
+    `tools/slim-model.mjs` (unused textures and run/walk animations removed: 2.58 MB to 2.04 MB).
   - `assets/xray/skeleton.bin`: quantized BodyParts3D meshes (30 parts: skull, spine, ribs, limbs, lungs, heart);
     layout described by `XR_META` in `src/imaging/xray-init.js`.
 
@@ -30,7 +31,9 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 
 | File | Contents |
 |---|---|
+| `src/core/config.js` | `APP_CONFIG`: product name, storage key prefix, Supabase URL and publishable key |
 | `src/core/assets.js` | `ASSETS`, `loadAssets()` |
+| `src/services/storage.js` | `STORE`: all device persistence (JSON read/write/append, never throws) |
 | `src/core/base.js` | `$`, `rad`, `clamp`, `S` (20 px = 1 in), `CX/CY` |
 | `src/legacy/svg-anatomy*.js` | Original 2D SVG anatomy (fallback drawings, labels, landmarks). Mostly superseded by the 3D figure. |
 | `src/views/head-and-angle-tool.js` | Angle tool, head side/top views (skull projections) |
@@ -68,7 +71,12 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   It seeds `Math.random`, runs every projection with "Show ideal" and with a fixed set of errors, and returns a
   fingerprint. **Baseline fingerprint: `c1ff9d`** (identical for the original and the Phase 2a split).
   Any intentional behaviour change will change it; record the new value here with the reason.
-- **Unit tests** (`tests/unit/`, Node test runner): added as physics/grading code moves into ES modules.
+- **Unit tests** (`tests/unit/`, Node test runner, `npm test`). `tests/unit/helpers/load-app.mjs` loads the real
+  classic scripts (config, storage, base, projections, state, technique, practical) into a Node `vm` context with
+  minimal DOM stubs, so tests exercise the shipped code. Covered: technique recommendations, mAs/kVp/SID/grid/AEC
+  relationships, motion blur, tolerance scoring, the 100-point grade, history storage, and asset integrity.
+  Scripts that touch the DOM or WebGL at load time cannot be loaded there; cover those with the browser sweep.
+- Storage keys used by released copies (`pxr_exams_v1`, `pxr_queue_v1`) must not change without a migration.
 
 ## Decisions log
 
@@ -79,5 +87,8 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   (verified by the sweep). Module conversion happens per subsystem in later phases.
 - 2026-12-13: Supabase account sync kept as-is (existing working functionality); it will sit behind a storage
   interface with local storage as the default.
+- 2026-12-13: Three.js stays at r147 (global build + legacy GLTFLoader) until Phase 3. Moving to an import map
+  means a newer Three.js (r148+ dropped the global builds), which changes rendering and colour management;
+  that belongs with the viewport rebuild, where it can be checked visually, not in a no-change refactor.
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.

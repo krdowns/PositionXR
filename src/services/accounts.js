@@ -2,10 +2,10 @@
 // Split from the original single-file app; behaviour unchanged. See CLAUDE.md for the module map.
 /* ---- accounts and saved progress (Supabase) ---- */
 const PXR=(()=>{
- const URL='https://llysvyvtbcfkzsfvicis.supabase.co',KEY='sb_publishable_0E2aF1Yxb819Y6AebUgQQA_zQfV9zW-',QK='pxr_queue_v1';
+ const URL=APP_CONFIG.supabase.url,KEY=APP_CONFIG.supabase.publishableKey,QK=APP_CONFIG.storagePrefix+'queue_v1';
  let sb=null,user=null,assisted=false,mode='in',prog={};
  try{if(window.supabase&&supabase.createClient)sb=supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});}catch(e){sb=null;}
- const q=()=>{try{return JSON.parse(localStorage.getItem(QK)||'[]');}catch(e){return[];}},sq=a=>{try{localStorage.setItem(QK,JSON.stringify(a.slice(-200)));}catch(e){}};
+ const q=()=>STORE.readJSON(QK,[]),sq=a=>{STORE.writeJSON(QK,a.slice(-200));};
  const G={green:['g','Green'],yellow:['y','Yellow'],red:['r','Red']};
  const names=()=>Object.fromEntries(Object.entries(PJ).map(([k,v])=>[k,v.n]));
  const nice=e=>{const m=String(e&&e.message||e||'');return/fetch|network|load failed/i.test(m)?'Cannot reach the account server from here. Accounts work in the installed app or a hosted copy with internet access.':m;};

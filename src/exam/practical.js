@@ -15,11 +15,11 @@ function grade(c,j){const W=Object.assign({pos:25,cr:20,ir:15,col:15,sid:10,exp:
  const score=Math.round(tot),red=c.filter(x=>x[0]===0),yel=c.filter(x=>x[0]===1);
  const status=(red.length||score<70)?'red':(yel.length||score<90)?'yellow':'green';
  return{score,cats,status,red,yel,statusText:{red:'Repeat required: diagnostically unacceptable',yellow:'Acceptable with minor deviations',green:'Acceptable'}[status]};}
-const HX={K:'pxr_exams_v1',
- all(){try{return JSON.parse(localStorage.getItem(this.K)||'[]');}catch(e){return[];}},
- save(a){try{localStorage.setItem(this.K,JSON.stringify(a.slice(-500)));}catch(e){}},
+const HX={K:APP_CONFIG.storagePrefix+'exams_v1',
+ all(){return STORE.readJSON(this.K,[]);},
+ save(a){STORE.writeJSON(this.K,a.slice(-500));},
  add(r){const a=this.all();a.push(r);this.save(a);this.flush();},
- clear(){try{localStorage.removeItem(this.K);}catch(e){}},
+ clear(){STORE.remove(this.K);},
  async flush(){try{if(!PXR.sb||!PXR.user)return;const a=this.all(),p=a.filter(r=>!r.sync);if(!p.length)return;
   const rows=p.map(r=>({id:r.id,exam_key:r.exam,side:r.side,difficulty:r.diff,habitus:r.hab,restless:!!r.restless,attempt:r.attempt,score:r.score,status:r.status,categories:r.cats,missed:r.missed,created_at:new Date(r.t).toISOString()}));
   const {error}=await PXR.sb.from('practical_results').upsert(rows,{onConflict:'id'});if(!error){p.forEach(r=>r.sync=1);this.save(a);}}catch(e){}}};
