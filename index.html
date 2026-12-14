@@ -1,45 +1,33 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Virtual positioning lab</title>
+<title>PositionXR · Virtual positioning lab</title>
 <meta name="claude:search" content="A virtual radiographic positioning lab with a 3D human figure. Set the tube, image receptor, collimation and patient pose, take an exposure and see a simulated radiograph with green, yellow or red feedback. Looks like a dark clinical training tool; also called an x-ray positioning simulator.">
 <link rel="stylesheet" href="styles/app.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
-<body><div class="wrap">
-<header>
- <div><h1>Virtual positioning lab</h1><p>Set the central ray, tube angle, part position and image receptor, then take the exposure.</p></div>
- <div class="hdr-r"><div class="seg" role="group" aria-label="Mode"><button type="button" id="modeP" aria-pressed="true">Learning</button><button type="button" id="modeX" aria-pressed="false">Practical exam</button></div><button id="acct" type="button">Sign in</button></div>
+<body><div class="app">
+<header class="topbar">
+ <div class="brand"><span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1v14M1 8h14"/><circle cx="8" cy="8" r="4"/></svg></span><h1>PositionXR</h1></div>
+ <div class="exam-bar pr-only" role="group" aria-label="Choose the exam"><label for="pj" class="vh">Exam</label><div class="exam-pick"><button type="button" id="pjPrev" aria-label="Previous projection">&#8249;</button><select id="pj"></select><button type="button" id="pjNext" aria-label="Next projection">&#8250;</button></div></div>
+ <div class="tech-bar" id="techBar" role="group" aria-label="Positioning technique" hidden><label for="ptech" class="vh">Technique</label><select id="ptech"></select><span class="tech-eq" id="techEq"></span></div>
+ <div class="hdr-r"><div class="seg" role="group" aria-label="Mode"><button type="button" id="modeP" aria-pressed="true">Learning</button><button type="button" id="modeX" aria-pressed="false">Practical exam</button></div>
+  <button type="button" id="themeBtn" class="icon-btn" aria-label="Switch to light mode"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/></svg></button>
+  <button id="acct" type="button">Sign in</button></div>
 </header>
-<div class="exam-bar pr-only" role="group" aria-label="Choose the exam"><label for="pj">Exam</label><div class="exam-pick"><button type="button" id="pjPrev" aria-label="Previous projection">&#8249;</button><select id="pj"></select><button type="button" id="pjNext" aria-label="Next projection">&#8250;</button></div></div>
-<div class="tech-bar" id="techBar" role="group" aria-label="Positioning technique" hidden><label for="ptech">Technique</label><select id="ptech"></select><span class="tech-eq" id="techEq"></span></div>
-<p class="use pr-only" id="use"></p>
-<section class="card room-card" aria-labelledby="roomT">
- <div class="room-head"><h2 id="roomT">X-ray room</h2><p class="hint">3D teaching approximation of a generic room. Move the equipment directly: it changes the same settings as the controls.</p></div>
- <div id="room" class="room-view"><p class="hint">Loading the 3D room…</p></div>
-</section>
-<div class="layout">
- <div class="colA">
-  <div class="card" id="stageCard">
-   <h2>Table view (what you see before exposing)</h2>
-   <svg id="stage" viewBox="0 0 360 440" role="img" aria-label="Table view of the patient, image receptor and central ray crosshair"></svg>
-   <p class="hint pr-only" id="lm"></p>
-   <p class="hint">Drag the pink crosshair (central ray) and the blue image receptor (IR). Grid squares are 1 inch.</p>
-  </div>
-  <div class="card"><h2 id="sidet">Side view</h2><svg id="side" viewBox="0 0 360 230" role="img" aria-label="Side view showing tube angle"></svg>
-   <div class="row" style="margin-top:8px"><button id="prb">Angle tool</button><button id="pra">Reset angle tool</button><span id="prr" class="hint" style="margin:0"></span></div></div>
- </div>
- <div class="colB"><div class="card"><div id="exPanel" class="expanel" hidden>
-  <div id="exStart"><h2>Practical exam</h2>
-   <p class="hint" style="margin:0 0 8px">You get a random projection and patient. Nothing is set up for you: position the patient, place the IR, aim and angle the tube, set SID, collimation and technique, then take the exposure. The correct values appear only after the exposure.</p>
-   <div class="irrow wrapb"><select id="exDiff" aria-label="Difficulty"><option value="1">Beginner: basic projections, forgiving tolerances</option><option value="2" selected>Intermediate: more projections, tighter tolerances</option><option value="3">Advanced: any projection, strict grading</option></select><select id="exRegion" aria-label="Region"></select></div>
-   <div class="irrow wrapb" style="margin-top:8px"><button class="main" id="exNew" type="button">Start random exam</button><button id="exHist" type="button">History and progress</button></div></div>
-  <div id="exRun" hidden><div class="exhead"><span id="exNo"></span><span class="chip" id="exTag"></span></div>
-   <p class="extask" id="exTask"></p><p class="hint" id="exPat" style="margin:0"></p><p class="hint" id="exGuide" style="margin:4px 0 0"></p>
-   <div class="irrow wrapb" style="margin-top:8px"><button id="exCancel" type="button">End this exam</button><button id="exHist2" type="button">History</button></div></div>
- </div>
-  <div class="actions"><button class="main" id="go">Take exposure</button><button id="idl" class="pr-only">Show ideal</button><button id="rst">Reset</button></div>
-  <div class="ctab" id="ctab" role="tablist" aria-label="Control groups"></div>
+<div id="exPanel" class="expanel" hidden>
+ <div id="exStart" class="ex-row"><b class="ex-title">Practical exam</b>
+  <p class="ex-note">A random projection and patient. Nothing is set up for you; the correct values appear only after the exposure.</p>
+  <select id="exDiff" aria-label="Difficulty"><option value="1">Beginner: basic projections, forgiving tolerances</option><option value="2" selected>Intermediate: more projections, tighter tolerances</option><option value="3">Advanced: any projection, strict grading</option></select><select id="exRegion" aria-label="Region"></select>
+  <button class="main" id="exNew" type="button">Start random exam</button><button id="exHist" type="button">History and progress</button></div>
+ <div id="exRun" class="ex-row" hidden><span class="ex-live" aria-hidden="true"></span><span id="exNo" class="ex-no"></span><span class="chip" id="exTag"></span>
+  <div class="ex-text"><p class="extask" id="exTask"></p><p class="hint" id="exPat"></p><p class="hint" id="exGuide"></p></div>
+  <button id="exCancel" type="button">End this exam</button><button id="exHist2" type="button">History</button></div>
+</div>
+<div class="ws">
+ <nav class="rail ctab" id="ctab" role="tablist" aria-label="Control groups"></nav>
+ <aside class="props" aria-label="Settings">
+  <p class="use pr-only" id="use"></p>
   <details class="sec" id="beamSec" open><summary>Beam and part</summary><div class="ctl">
    <label>SID <output id="osid"></output><input type="range" id="sid" min="30" max="80" step="1" value="40"></label>
    <label>Tube angle <output id="oa"></output><input type="range" id="ang" min="-45" max="45" step="1" value="0"></label>
@@ -89,19 +77,36 @@
    <label><span>Leg turn (– in, + out)</span> <output id="optL"></output><input type="range" id="ptL" min="-40" max="90" step="1" value="0"></label>
    </div></details>
   <details class="sec pr-only" id="noteSec" open><summary>Positioning notes</summary><p id="note"></p></details>
- </div></div>
- <div class="colC">
-  <button id="filmClose" class="film-close" type="button">← Back to positioning</button>
+  <section class="sec" id="viewsSec" aria-label="2D views">
+   <div class="card" id="stageCard">
+    <h2>Table view (what you see before exposing)</h2>
+    <svg id="stage" viewBox="0 0 360 440" role="img" aria-label="Table view of the patient, image receptor and central ray crosshair"></svg>
+    <p class="hint pr-only" id="lm"></p>
+    <p class="hint">Drag the pink crosshair (central ray) and the blue image receptor (IR). Grid squares are 1 inch.</p>
+   </div>
+   <div class="card"><h2 id="sidet">Side view</h2><svg id="side" viewBox="0 0 360 230" role="img" aria-label="Side view showing tube angle"></svg>
+    <div class="row" style="margin-top:8px"><button id="prb">Angle tool</button><button id="pra">Reset angle tool</button><span id="prr" class="hint" style="margin:0"></span></div></div>
+  </section>
+  <footer class="props-foot">
+   <p class="discl">3D teaching approximation of a generic room. Educational simulator for radiography students, not for clinical use. Exposure and image quality follow a simplified teaching model, not detector physics.</p>
+   <p class="credit">Skeleton and lung models: BodyParts3D, © The Database Center for Life Science (CC BY 4.0), as packaged by open-anatomy-3d (CC BY 4.0). Simplified, aligned to the figure and rendered as x-ray images for this lab.</p>
+  </footer>
+ </aside>
+ <main class="stagecol" aria-labelledby="roomT"><h2 id="roomT" class="vh">X-ray room</h2>
+  <div id="room" class="room-view"><p class="hint">Loading the 3D room…</p></div>
+ </main>
+ <aside class="side" aria-label="Radiograph and evaluation">
+  <button id="filmClose" class="film-close" type="button">← Back to the room</button>
   <div class="card"><h2>Radiograph</h2><div id="xr"><p class="hint">Take an exposure to see the image.</p></div></div>
   <div class="card" id="res"><h2>Evaluation</h2><p class="hint">Your position is checked against the standard for the selected projection.</p></div>
- </div>
+ </aside>
+ <section class="guide pr-only" id="guide" aria-label="Live guidance" aria-live="off"></section>
+ <div class="actions"><button class="main" id="go">Take exposure</button><button id="idl" class="pr-only">Show ideal</button><button id="rst">Reset</button></div>
 </div>
 </div>
-
 
 <dialog class="pxd" id="hxDlg" aria-labelledby="hxT"><div style="width:min(560px,86vw)"><h2 id="hxT">Practical exam history</h2><div id="hxBody"></div>
  <div class="irrow wrapb" style="margin-top:12px;position:sticky;bottom:-16px;background:var(--panel);padding:8px 0"><button id="hxClear" type="button">Clear history</button><button id="hxClose" type="button" class="main">Close</button></div></div></dialog>
-<p class="discl">Educational simulator for radiography students. Not for clinical use. Exposure and image-quality behavior is a simplified teaching model, not detector physics.</p>
 <dialog class="pxd" id="authDlg" aria-labelledby="authT"><form method="dialog" id="authForm" novalidate>
  <h2 id="authT">Account</h2>
  <div class="tabs" role="tablist"><button type="button" role="tab" id="tabIn" aria-selected="true">Sign in</button><button type="button" role="tab" id="tabUp" aria-selected="false">Create account</button></div>
@@ -117,7 +122,6 @@
  <p class="small">A green chip means a green result without using Show ideal. Attempts that used Show ideal are counted but don't earn a grade.</p>
  <div class="row"><button type="button" id="pgOut">Sign out</button><button type="button" id="pgClose" class="main">Close</button></div>
 </div></dialog>
-<p class="credit">Skeleton and lung models: BodyParts3D, © The Database Center for Life Science (CC BY 4.0), as packaged by open-anatomy-3d (CC BY 4.0). Simplified, aligned to the figure and rendered as x-ray images for this lab.</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" onerror="window.__sbFail=1"></script>
 <script type="module" src="src/core/three-bridge.mjs"></script>
 <script type="module" src="src/world/world-global.mjs"></script>
@@ -150,5 +154,6 @@
 <script defer src="src/physics/technique.js"></script>
 <script defer src="src/exam/practical.js"></script>
 <script defer src="src/ui/tabs-and-numbers.js"></script>
+<script defer src="src/ui/workstation.js"></script>
 <script defer src="src/main.js"></script>
 </body></html>

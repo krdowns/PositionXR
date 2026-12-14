@@ -168,7 +168,24 @@ Lower limb, migrated 2026-12-14 (after the pilot review: "continue with the rest
 - [ ] Dashboard: completion, scores, trends, weak regions, missed projections, recommendations
 
 ## Phase 9: Design system
-- [ ] Tokens from the PositionXR palette; light content panels, dark navy navigation; branding
+- [x] Workstation interface (approved 2026-12-14 from the layout proposals in the design canvas artifact): top bar (exam
+  picker, technique, mode, theme, account); left icon rail plus one settings group at a time (the rail can close the
+  panel to widen the room); the 3D room fills the centre; radiograph, evaluation, live guidance and actions on the right
+- [x] Theme tokens: dark (default) and light, remembered in `pxr_theme_v1`; mode accent teal for Learning, clinical
+  blue for the practical exam (status band under the top bar, coloured line under the top bar)
+- [x] Responsive rearrangement: >= 1280 px four columns; 900-1279 px (laptop, tablet landscape) the radiograph opens as
+  an overlay after the exposure (radiograph and evaluation side by side), guidance chips and actions dock under the
+  room; < 900 px (tablet portrait, phone) one column: room, guidance chips, group tabs, settings, fixed action bar;
+  < 600 px the room overlays are compacted (two-column readout, one scrolling row of camera views)
+- [x] Live guidance in Learning mode: the same `check()` as the evaluation, debounced after each change (about 1-2 ms
+  once the pose is cached); hidden in the practical exam
+- [x] Legacy 2D table and side views moved to their own "2D views" group (optional; still drawn, the sweep still
+  captures the table view)
+- [ ] Touch on real hardware (tablet, phone) for the new layout; checked so far only in the browser pane at 1440x900,
+  1194x834, 834x1194 and 375x812
+- [ ] Phone: the approved design's bottom navigation (Room / Exams / Images / Progress) and the Adjust sheet with -/+
+  steppers are not built; the phone uses the scrolling one-column layout with a fixed action bar
+- [ ] Brand mark is a placeholder glyph; no logo yet
 
 ## Phase 10: Commercial groundwork
 - [ ] Account/role/plan model, entitlement checks, infrastructure notes (no payments)

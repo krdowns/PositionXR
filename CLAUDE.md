@@ -59,6 +59,11 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   the bones: anatomy is seen on the radiograph), light field, crosshair, IR outline; in Learning mode the graded CR
   target (`roomModel().target`, from `anTarget`) and the miss in anatomical words (`roomMissWords`). Below the room
   on screens under 560 px. Settings in `pxr_room_ui_v1`.
+- **Workstation interface** (`index.html`, `styles/app.css`): one grid `.ws` with named areas (rail, props, stage,
+  side, guide, actions) rearranged at 1280 px, 900 px and 600 px (see the header of `app.css`). Element ids are the
+  scripts' contract: keep them when moving markup. Theme tokens in `:root` / `[data-theme="light"]`; `body.exam`
+  switches the accent to the exam blue. `body.film-open` shows the radiograph overlay under 1280 px; `body.props-off`
+  hides the settings panel (clicking the open rail group). The 2D table/side views live in the "2D views" group.
 - **Radiograph display vs acquisition**: `xrDisplay(j)` in `expose.js` decides only how the image is shown (PA as if
   facing the patient; laterals facing left, mirrored when needed; side marker; orientation note). It must never change
   patient position, beam, IR, grading or the acquired image (the sweep captures the acquired image).
@@ -103,7 +108,8 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 | `src/services/accounts.js` | `PXR`: Supabase sign-in, attempt sync, progress dialog |
 | `src/physics/technique.js` | `PXT`: technique recommendations, exposure/IQ model |
 | `src/exam/practical.js` | `PXE`: practical exam mode, `grade()`, history (`HX`) |
-| `src/ui/tabs-and-numbers.js` | Control tabs, numeric inputs next to sliders |
+| `src/ui/tabs-and-numbers.js` | Control groups (the left rail; tabs under 900 px), numeric inputs next to sliders |
+| `src/ui/workstation.js` | `THEME` (dark/light, `pxr_theme_v1`), `guideUpdate()`: Learning-mode live guidance from `check()` |
 | `src/main.js` | Boot |
 
 ## Development standards
@@ -193,5 +199,9 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   the proposal; the seated version stays as an alternative.
 - 2026-12-14 (user decision): foot obliques tilt the sole (medial oblique lifts the lateral border, lateral oblique the
   medial border; the knee leans) instead of turning the foot flat on the IR.
+
+- 2026-12-14 (user approval of the layout proposals): workstation interface built (premium simulation workstation,
+  not a dashboard); live guidance in Learning only, off in the exam; legacy 2D views optional. Grading and pixel
+  fingerprints unchanged.
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.
