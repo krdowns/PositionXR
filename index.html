@@ -9,6 +9,7 @@
 <body><div class="app">
 <header class="topbar">
  <div class="brand"><span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1v14M1 8h14"/><circle cx="8" cy="8" r="4"/></svg></span><h1>PositionXR</h1></div>
+ <div class="ph-title" id="phTitle"><b id="phExam"></b><span id="phSub"></span></div>
  <div class="exam-bar pr-only" role="group" aria-label="Choose the exam"><label for="pj" class="vh">Exam</label><div class="exam-pick"><button type="button" id="pjPrev" aria-label="Previous projection">&#8249;</button><select id="pj"></select><button type="button" id="pjNext" aria-label="Next projection">&#8250;</button></div></div>
  <div class="tech-bar" id="techBar" role="group" aria-label="Positioning technique" hidden><label for="ptech" class="vh">Technique</label><select id="ptech"></select><span class="tech-eq" id="techEq"></span></div>
  <div class="hdr-r"><div class="seg" role="group" aria-label="Mode"><button type="button" id="modeP" aria-pressed="true">Learning</button><button type="button" id="modeX" aria-pressed="false">Practical exam</button></div>
@@ -100,10 +101,20 @@
   <div class="card"><h2>Radiograph</h2><div id="xr"><p class="hint">Take an exposure to see the image.</p></div></div>
   <div class="card" id="res"><h2>Evaluation</h2><p class="hint">Your position is checked against the standard for the selected projection.</p></div>
  </aside>
+ <div class="ph-adj-h" id="phAdjHead"><b>Adjust the set-up</b><button type="button" id="phIdeal" class="pr-only">Show ideal</button><button type="button" id="phReset">Reset</button></div>
  <section class="guide pr-only" id="guide" aria-label="Live guidance" aria-live="off"></section>
- <div class="actions"><button class="main" id="go">Take exposure</button><button id="idl" class="pr-only">Show ideal</button><button id="rst">Reset</button></div>
+ <div class="actions"><button type="button" id="phAdjust" class="ph-only" aria-expanded="false">Adjust</button><button class="main" id="go">Take exposure</button><button id="idl" class="pr-only">Show ideal</button><button id="rst">Reset</button></div>
 </div>
+<section class="ph-exams" id="phExams" aria-label="Exams"><h2>Exam and mode</h2><div id="phExamSlot"></div>
+ <p class="hint">In the practical exam the projection is chosen for you: choose Practical exam, then start a random exam from the band at the top.</p></section>
+<nav class="ph-nav" id="phNav" aria-label="Sections">
+ <button type="button" data-v="room" aria-current="page"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 16h14M5 16V8l5-4 5 4v8M8 16v-4h4v4"/></svg><span>Room</span></button>
+ <button type="button" data-v="exams"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 4h12v12H4zM7 8h6M7 11h6M7 14h3"/></svg><span>Exams</span></button>
+ <button type="button" data-v="images"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h14v12H3zM3 13l4-4 3 3 3-3 4 4"/></svg><span>Images</span></button>
+ <button type="button" data-v="progress"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16V9M9 16V5M14 16v-5M3 16h14"/></svg><span>Progress</span></button>
+</nav>
 </div>
+
 
 <dialog class="pxd" id="hxDlg" aria-labelledby="hxT"><div style="width:min(560px,86vw)"><h2 id="hxT">Practical exam history</h2><div id="hxBody"></div>
  <div class="irrow wrapb" style="margin-top:12px;position:sticky;bottom:-16px;background:var(--panel);padding:8px 0"><button id="hxClear" type="button">Clear history</button><button id="hxClose" type="button" class="main">Close</button></div></div></dialog>

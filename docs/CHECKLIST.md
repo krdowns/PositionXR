@@ -183,8 +183,13 @@ Lower limb, migrated 2026-12-14 (after the pilot review: "continue with the rest
   captures the table view)
 - [ ] Touch on real hardware (tablet, phone) for the new layout; checked so far only in the browser pane at 1440x900,
   1194x834, 834x1194 and 375x812
-- [ ] Phone: the approved design's bottom navigation (Room / Exams / Images / Progress) and the Adjust sheet with -/+
-  steppers are not built; the phone uses the scrolling one-column layout with a fixed action bar
+- [x] Phone shell (< 600 px): the room fills the screen between the top bar and the bottom bar (Adjust, Take exposure)
+  and bottom navigation (Room, Exams, Images, Progress). Adjust shrinks the room to about 38% of the height and shows
+  the control groups with -/+ steppers (hold to repeat) beside each slider, plus Show ideal and Reset. Exams holds the
+  mode switch, exam picker and technique (moved out of the top bar while narrow); Images is the radiograph and
+  evaluation; Progress opens the practical exam history. The tube's-eye view stays a small inset over the room
+- [ ] Phone: Progress opens the local exam history; a combined progress view (account progress when signed in) is
+  still to do
 - [ ] Brand mark is a placeholder glyph; no logo yet
 
 ## Phase 10: Commercial groundwork

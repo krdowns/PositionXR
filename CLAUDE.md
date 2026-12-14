@@ -64,6 +64,9 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   scripts' contract: keep them when moving markup. Theme tokens in `:root` / `[data-theme="light"]`; `body.exam`
   switches the accent to the exam blue. `body.film-open` shows the radiograph overlay under 1280 px; `body.props-off`
   hides the settings panel (clicking the open rail group). The 2D table/side views live in the "2D views" group.
+  Phones (< 600 px, `PHONE` in `workstation.js`): bottom navigation; `body.ph-adjust` (Adjust sheet) and
+  `body.view-exams` (Exams view; the mode switch, exam picker and technique bar are moved there and back by
+  `PHONE.place()`); slider steppers `.stp`. Body state classes must not reuse an element's class name.
 - **Radiograph display vs acquisition**: `xrDisplay(j)` in `expose.js` decides only how the image is shown (PA as if
   facing the patient; laterals facing left, mirrored when needed; side marker; orientation note). It must never change
   patient position, beam, IR, grading or the acquired image (the sweep captures the acquired image).
@@ -109,7 +112,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 | `src/physics/technique.js` | `PXT`: technique recommendations, exposure/IQ model |
 | `src/exam/practical.js` | `PXE`: practical exam mode, `grade()`, history (`HX`) |
 | `src/ui/tabs-and-numbers.js` | Control groups (the left rail; tabs under 900 px), numeric inputs next to sliders |
-| `src/ui/workstation.js` | `THEME` (dark/light, `pxr_theme_v1`), `guideUpdate()`: Learning-mode live guidance from `check()` |
+| `src/ui/workstation.js` | `THEME` (dark/light, `pxr_theme_v1`), `guideUpdate()`: Learning-mode live guidance from `check()`; `PHONE`: phone shell |
 | `src/main.js` | Boot |
 
 ## Development standards

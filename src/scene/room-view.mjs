@@ -236,8 +236,9 @@ export function createRoomView(host, api) {
     const on = show.bev && !!bevR && !!model;
     bev.hidden = !on; host.classList.toggle('bev-on', on && !bev.classList.contains('bev-flow')); if (!on) return;
     const W = host.clientWidth, H = host.clientHeight, top = elRead.offsetTop + elRead.offsetHeight + 10;
-    // narrow screens (phones): no room for an overlay, so the view sits below the 3D room at full width
-    const flow = W > 0 && W < 560;
+    // a narrow room inside a wider page: no room for an overlay, so the view sits below the 3D room at full width.
+    // The phone shell (< 600 px, styles/app.css) keeps the room full height and shows the view as a small inset instead.
+    const flow = W > 0 && W < 560 && !matchMedia('(max-width:599px)').matches;
     if (flow && bev.parentNode !== host.parentNode) { host.after(bev); bev.classList.add('bev-flow'); }
     else if (!flow && bev.parentNode !== hud) { hud.appendChild(bev); bev.classList.remove('bev-flow'); }
     if (flow) {
