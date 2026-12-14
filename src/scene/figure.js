@@ -63,7 +63,9 @@ function figInit(){
   const c=document.createElement('canvas');
   FIG.r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});
   FIG.r.setSize(720,880,false);FIG.r.setClearColor(0x000000,0);
-  FIG.sc=new THREE.Scene();FIG.sc.add(new THREE.AmbientLight(0xffffff,.45));FIG.dl=new THREE.DirectionalLight(0xffffff,.8);FIG.sc.add(FIG.dl);
+  // r147 look on Three r155+: linear output, and light intensities in the old units (x PI)
+  FIG.r.outputColorSpace=THREE.LinearSRGBColorSpace;
+  FIG.sc=new THREE.Scene();FIG.sc.add(new THREE.AmbientLight(0xffffff,.45*Math.PI));FIG.dl=new THREE.DirectionalLight(0xffffff,.8*Math.PI);FIG.sc.add(FIG.dl);
   const u8=new Uint8Array(ASSETS.model);
   new THREE.GLTFLoader().parse(u8.buffer,'',g=>{FIG.B={};g.scene.traverse(o=>{if(o.isBone)FIG.B[o.name]=o;if(o.isSkinnedMesh){o.frustumCulled=false;o.material=new THREE.MeshStandardMaterial({color:0xc99c7a,roughness:.8});}});FIG.rest={};for(const k in FIG.B)FIG.rest[k]=FIG.B[k].quaternion.clone();FIG.sc.add(g.scene);FIG.sc.updateMatrixWorld(true);try{thumbRig();}catch(e){FIG.thumbErr=String(e);}try{fingerRig();}catch(e){FIG.fingerErr=String(e);}try{xrayInit();}catch(e){XR.err=String(e);}FIG.ready=true;changed();},()=>{FIG.fail=true;});
  }catch(e){FIG.fail=true;}

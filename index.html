@@ -4,6 +4,7 @@
 <title>Virtual positioning lab</title>
 <meta name="claude:search" content="A virtual radiographic positioning lab with a 3D human figure. Set the tube, image receptor, collimation and patient pose, take an exposure and see a simulated radiograph with green, yellow or red feedback. Looks like a dark clinical training tool; also called an x-ray positioning simulator.">
 <link rel="stylesheet" href="styles/app.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body><div class="wrap">
 <header>
@@ -112,30 +113,29 @@
 </div></dialog>
 <p class="credit">Skeleton and lung models: BodyParts3D, © The Database Center for Life Science (CC BY 4.0), as packaged by open-anatomy-3d (CC BY 4.0). Simplified, aligned to the figure and rendered as x-ray images for this lab.</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" onerror="window.__sbFail=1"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="src/core/config.js"></script>
-<script src="src/core/assets.js"></script>
-<script src="src/services/storage.js"></script>
-<script src="src/core/base.js"></script>
-<script src="src/legacy/svg-anatomy.js"></script>
-<script src="src/views/head-and-angle-tool.js"></script>
-<script src="src/legacy/svg-anatomy-limbs.js"></script>
-<script src="src/data/projections.js"></script>
-<script src="src/core/state.js"></script>
-<script src="src/views/table-and-side-view.js"></script>
-<script src="src/positioning/anatomical-targets.js"></script>
-<script src="src/grading/positioning-check.js"></script>
-<script src="src/imaging/expose.js"></script>
-<script src="src/ui/controls.js"></script>
-<script src="src/scene/figure.js"></script>
-<script src="src/scene/hand-rig.js"></script>
-<script src="src/imaging/xray-init.js"></script>
-<script src="src/imaging/xray-render.js"></script>
-<script src="src/scene/snapshots.js"></script>
-<script src="src/services/accounts.js"></script>
-<script src="src/physics/technique.js"></script>
-<script src="src/exam/practical.js"></script>
-<script src="src/ui/tabs-and-numbers.js"></script>
-<script src="src/main.js"></script>
+<script type="module" src="src/core/three-bridge.mjs"></script>
+<script defer src="src/core/config.js"></script>
+<script defer src="src/core/assets.js"></script>
+<script defer src="src/services/storage.js"></script>
+<script defer src="src/core/base.js"></script>
+<script defer src="src/legacy/svg-anatomy.js"></script>
+<script defer src="src/views/head-and-angle-tool.js"></script>
+<script defer src="src/legacy/svg-anatomy-limbs.js"></script>
+<script defer src="src/data/projections.js"></script>
+<script defer src="src/core/state.js"></script>
+<script defer src="src/views/table-and-side-view.js"></script>
+<script defer src="src/positioning/anatomical-targets.js"></script>
+<script defer src="src/grading/positioning-check.js"></script>
+<script defer src="src/imaging/expose.js"></script>
+<script defer src="src/ui/controls.js"></script>
+<script defer src="src/scene/figure.js"></script>
+<script defer src="src/scene/hand-rig.js"></script>
+<script defer src="src/imaging/xray-init.js"></script>
+<script defer src="src/imaging/xray-render.js"></script>
+<script defer src="src/scene/snapshots.js"></script>
+<script defer src="src/services/accounts.js"></script>
+<script defer src="src/physics/technique.js"></script>
+<script defer src="src/exam/practical.js"></script>
+<script defer src="src/ui/tabs-and-numbers.js"></script>
+<script defer src="src/main.js"></script>
 </body></html>
