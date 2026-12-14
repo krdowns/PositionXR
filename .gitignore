@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# full-resolution regression images (large; the thumbnails and grading in tests/browser/baselines/*.json are tracked)
+tests/browser/baselines/*/

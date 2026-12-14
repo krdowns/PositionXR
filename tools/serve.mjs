@@ -13,24 +13,37 @@ const TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.md': 'text/plain; charset=utf-8',
 };
 
-// Dev-only: the browser regression sweep saves its baselines here (POST /__test/baseline/<name>).
-// Names are restricted, files land only in tests/browser/baselines, and the server listens on 127.0.0.1.
-async function saveBaseline(req, res, name) {
-  if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) { res.writeHead(400).end('bad name'); return; }
-  let body = '';
-  for await (const chunk of req) { body += chunk; if (body.length > 20e6) { res.writeHead(413).end(); return; } }
-  JSON.parse(body); // must be valid JSON
-  const dir = join(ROOT, 'tests', 'browser', 'baselines');
-  await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, name + '.json'), body);
-  res.writeHead(200, { 'Content-Type': 'text/plain' }).end('saved ' + name);
+// Dev-only test output: the browser regression sweep saves baselines, full-resolution images and reports here.
+//   POST /__test/save/<baseline>[/<sub>]/<file>.(json|png)   -> tests/browser/baselines/...
+//   POST /__test/baseline/<name>                              -> tests/browser/baselines/<name>.json  (older sweeps)
+// Paths are restricted to that folder and the server listens on 127.0.0.1 only.
+const SAVE_DIR = join(ROOT, 'tests', 'browser', 'baselines');
+const SAFE_PATH = /^[a-z0-9][a-z0-9-]{0,40}(\/[A-Za-z0-9_.-]{1,80}){0,2}\.(json|png)$/;
+async function saveTestFile(req, res, rel) {
+  if (!SAFE_PATH.test(rel) || rel.includes('..')) { res.writeHead(400).end('bad path'); return; }
+  const chunks = []; let size = 0;
+  for await (const chunk of req) { size += chunk.length; if (size > 40e6) { res.writeHead(413).end(); return; } chunks.push(chunk); }
+  const body = Buffer.concat(chunks);
+  if (rel.endsWith('.json')) JSON.parse(body.toString('utf8'));                     // must be valid JSON
+  else if (body.readUInt32BE(0) !== 0x89504e47) { res.writeHead(400).end('not a PNG'); return; }
+  const file = normalize(join(SAVE_DIR, rel));
+  if (!file.startsWith(SAVE_DIR + sep)) { res.writeHead(403).end(); return; }
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, body);
+  res.writeHead(200, { 'Content-Type': 'text/plain' }).end('saved ' + rel);
 }
 
 createServer(async (req, res) => {
   try {
-    const m = req.method === 'POST' && new URL(req.url, 'http://x').pathname.match(/^\/__test\/baseline\/([^/]+)$/);
-    if (m) { await saveBaseline(req, res, m[1]); return; }
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const path = new URL(req.url, 'http://x').pathname;
+    if (req.method === 'POST') {
+      let m = path.match(/^\/__test\/save\/(.+)$/);
+      if (m) { await saveTestFile(req, res, decodeURIComponent(m[1])); return; }
+      m = path.match(/^\/__test\/baseline\/([^/]+)$/);
+      if (m) { await saveTestFile(req, res, m[1] + '.json'); return; }
+      res.writeHead(404).end(); return;
+    }
+    let p = decodeURIComponent(path);
     if (p.endsWith('/')) p += 'index.html';
     const file = normalize(join(ROOT, p));
     if (!file.startsWith(ROOT + sep) && file !== ROOT) { res.writeHead(403).end(); return; }
@@ -39,6 +52,6 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(body);
   } catch {
-    res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
+    if (!res.headersSent) res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }
 }).listen(PORT, '127.0.0.1', () => console.log(`PositionXR dev server: http://localhost:${PORT}/`));

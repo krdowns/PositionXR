@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regression image differences</title>
+<style>
+ body{margin:0;font:14px/1.4 system-ui,sans-serif;background:#101c2c;color:#e9eff5}
+ header{position:sticky;top:0;z-index:2;background:#1d3046;padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #2c4560}
+ h1{font-size:16px;margin:0}
+ label{display:flex;gap:6px;align-items:center}
+ main{padding:12px 16px 40px}
+ .item{border:1px solid #2c4560;border-radius:10px;margin:0 0 16px;background:#14233a}
+ .item h2{font-size:14px;margin:0;padding:8px 12px;border-bottom:1px solid #2c4560;display:flex;gap:12px;flex-wrap:wrap}
+ .item h2 span{color:#9fb3c8;font-weight:400}
+ .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}
+ .pane{position:relative;overflow:auto;max-height:78vh;background:#000;border-radius:6px}
+ .pane b{position:sticky;top:0;left:0;display:block;font-size:12px;padding:4px 8px;background:rgba(16,28,44,.85)}
+ .pane img,.pane canvas{display:block;width:100%;image-rendering:pixelated;cursor:zoom-in}
+ .zoom .pane img,.zoom .pane canvas{width:auto;cursor:zoom-out}
+ .empty{padding:24px;color:#9fb3c8}
+ button{font:inherit;background:#3185d8;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+</style></head><body>
+<header><h1>Regression image differences</h1><span id="meta"></span>
+ <label><input type="checkbox" id="all"> Show unchanged images too</label>
+ <label>Difference gain <input type="range" id="gain" min="1" max="32" value="8"><output id="og">8x</output></label>
+ <span>Click an image to view it at full resolution (1 image pixel = 1 screen pixel); hold <b>F</b> over a row to flicker baseline/current.</span></header>
+<main id="list"><p class="empty">Loading report…</p></main>
+<script>
+// Viewer for tests/browser/baselines/<b>/_report.json written by the regression sweep (compare mode).
+// Baseline:  baselines/<b>/<key>.png   Current (changed images only): baselines/<b>/_current/<key>.png
+// The difference pane is an analysis view: |current - baseline| x gain in grey, pixels above the threshold in red.
+const b = new URLSearchParams(location.search).get('b') || 'phase3a';
+const base = `/tests/browser/baselines/${b}/`;
+const $ = id => document.getElementById(id);
+let report = null;
+const load = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; });
+async function diffCanvas(cur, bas, gain, thr) {
+  const w = cur.naturalWidth, h = cur.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const grab = im => { const k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0); return x.getImageData(0, 0, w, h).data; };
+  const A = grab(cur), B = grab(bas), x = c.getContext('2d'), out = x.createImageData(w, h);
+  for (let i = 0; i < A.length; i += 4) { const d = Math.abs((A[i] + A[i + 1] + A[i + 2]) - (B[i] + B[i + 1] + B[i + 2])) / 3, v = Math.min(255, d * gain);
+    if (d > thr) { out.data[i] = 255; out.data[i + 1] = 40; out.data[i + 2] = 40; } else { out.data[i] = out.data[i + 1] = out.data[i + 2] = v; } out.data[i + 3] = 255; }
+  x.putImageData(out, 0, 0); return c;
+}
+async function render() {
+  const list = $('list'), gain = +$('gain').value; $('og').textContent = gain + 'x';
+  const entries = Object.entries(report.images).filter(([, d]) => $('all').checked ? !d.missingBaseline : d.flagged);
+  list.innerHTML = entries.length ? '' : '<p class="empty">No changed images. Every compared image is identical to the baseline at full resolution.</p>';
+  for (const [key, d] of entries) {
+    const el = document.createElement('section'); el.className = 'item';
+    el.innerHTML = `<h2>${key}<span>${d.sizeChanged ? 'size changed ' + d.sizeChanged : `${d.changedPct}% of pixels changed · mean ${d.mean} · max ${d.max}/255${d.bbox ? ' · region x ' + d.bbox[0] + '–' + d.bbox[2] + ', y ' + d.bbox[1] + '–' + d.bbox[3] : ''}`}</span></h2><div class="row"><div class="pane"><b>Baseline</b></div><div class="pane"><b>Current</b></div><div class="pane"><b>Difference</b></div></div>`;
+    list.appendChild(el);
+    const panes = el.querySelectorAll('.pane');
+    try {
+      const bas = await load(base + key + '.png'), cur = d.flagged ? await load(base + '_current/' + key + '.png') : bas;
+      panes[0].appendChild(bas); const c2 = cur.cloneNode(); panes[1].appendChild(c2);
+      if (!d.sizeChanged) panes[2].appendChild(await diffCanvas(cur, bas, gain, report.threshold));
+      el.querySelector('.row').onclick = () => el.classList.toggle('zoom');
+      el.tabIndex = 0; let fl = null;
+      el.onkeydown = e => { if (e.key === 'f' && !fl) { fl = setInterval(() => { c2.src = c2.src.includes('_current') ? base + key + '.png' : base + '_current/' + key + '.png'; }, 350); } };
+      el.onkeyup = e => { if (e.key === 'f') { clearInterval(fl); fl = null; c2.src = d.flagged ? base + '_current/' + key + '.png' : base + key + '.png'; } };
+      el.onmouseenter = () => el.focus();
+    } catch { panes[2].innerHTML += '<p class="empty">Image missing.</p>'; }
+  }
+}
+fetch(base + '_report.json', { cache: 'no-store' }).then(r => r.json()).then(r => {
+  report = r; const n = Object.values(r.images).filter(d => d.flagged).length;
+  $('meta').textContent = `baseline "${r.baseline}" (Three r${r.baselineThree}) vs current (r${r.three}), ${r.created.slice(0, 19).replace('T', ' ')} · ${n} changed image(s)` + (r.gradingChanged.length ? ` · GRADING CHANGED: ${r.gradingChanged.join(', ')}` : ' · grading identical');
+  render();
+}).catch(() => { $('list').innerHTML = `<p class="empty">No report for baseline "${b}". Run the sweep with SWEEP_OPTS = { compare: '${b}' } first.</p>`; });
+$('all').onchange = render; $('gain').oninput = render;
+</script></body></html>
