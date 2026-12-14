@@ -32,7 +32,9 @@ const PXR=(()=>{
   $('tabIn').onclick=()=>setMode('in');$('tabUp').onclick=()=>setMode('up');$('authForm').onsubmit=submit;$('auReset').onclick=reset;$('auCancel').onclick=()=>$('authDlg').close();
   $('pgClose').onclick=()=>$('progDlg').close();$('pgOut').onclick=async()=>{$('progDlg').close();if(sb)await sb.auth.signOut();};
   if(!sb)return;sb.auth.getSession().then(({data})=>{user=data.session?data.session.user:null;label();flush();});
-  sb.auth.onAuthStateChange((ev,sess)=>{user=sess?sess.user:null;label();if(user)setTimeout(flush,0);});}
+  sb.auth.onAuthStateChange((ev,sess)=>{user=sess?sess.user:null;label();if(user)setTimeout(flush,0);});
+  // results queued while offline or in the background are sent when the connection or the app comes back
+  PXP.net.on(on=>{if(on)flush();});PXP.lifecycle.on('resume',()=>{if(PXP.net.online())flush();});}
  return{init,record,get sb(){return sb;},get user(){return user;},get assisted(){return assisted;},set assisted(v){assisted=!!v;}};
 })();
 document.addEventListener('DOMContentLoaded',()=>PXR.init());

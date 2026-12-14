@@ -1,6 +1,7 @@
 # PositionXR cross-platform and store readiness: audit and proposal
 
-Status: **proposal for review, not implemented** (2026-12-14). Nothing in this document has been built. Each phase
+Status: proposal (2026-12-14). **M0 and M1 approved** (2026-12-14); M0 done except the GitHub remote, which needs
+the repository created under your account; the M1 spike is on branch `spike/capacitor`. Later phases are not approved. Nothing in this document has been built. Each phase
 below starts only after approval. Store rules change often: every policy point marked *(verify at submission)* must
 be checked against Apple's App Review Guidelines and Google Play's policy centre at the time it is acted on.
 

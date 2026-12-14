@@ -1,0 +1,9 @@
+{
+  "_comment": "Build environments for tools/build-web.mjs. Only one Supabase project exists so far; staging needs its own project before external testing (docs/MOBILE-PLAN.md, M4). Publishable keys are public by design; never put service-role keys here.",
+  "development": {
+    "supabase": { "url": "https://llysvyvtbcfkzsfvicis.supabase.co", "publishableKey": "sb_publishable_0E2aF1Yxb819Y6AebUgQQA_zQfV9zW-" }
+  },
+  "production": {
+    "supabase": { "url": "https://llysvyvtbcfkzsfvicis.supabase.co", "publishableKey": "sb_publishable_0E2aF1Yxb819Y6AebUgQQA_zQfV9zW-" }
+  }
+}

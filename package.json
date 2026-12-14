@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "test": "node --test tests/unit/"
+    "test": "node --test tests/unit/",
+    "build:web": "node tools/build-web.mjs --env production",
+    "build:web:dev": "node tools/build-web.mjs --env development",
+    "serve:www": "node tools/serve.mjs 8766 www"
   },
   "engines": {
     "node": ">=20"

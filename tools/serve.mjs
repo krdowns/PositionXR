@@ -1,5 +1,5 @@
 // Minimal static file server for local development. No dependencies.
-// Usage: node tools/serve.mjs [port]   (default 8765)
+// Usage: node tools/serve.mjs [port] [folder]   (default 8765, the project root; e.g. "8766 www" serves the build)
 import { createServer } from 'node:http';
 import { readFile, stat, writeFile, mkdir } from 'node:fs/promises';
 import { join, normalize, extname, dirname, sep } from 'node:path';
@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2] || process.env.PORT || 8765);
+const WEB = process.argv[3] ? join(ROOT, process.argv[3]) : ROOT;   // folder served as the site
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
@@ -45,8 +46,8 @@ createServer(async (req, res) => {
     }
     let p = decodeURIComponent(path);
     if (p.endsWith('/')) p += 'index.html';
-    const file = normalize(join(ROOT, p));
-    if (!file.startsWith(ROOT + sep) && file !== ROOT) { res.writeHead(403).end(); return; }
+    const file = normalize(join(WEB, p));
+    if (!file.startsWith(WEB + sep) && file !== WEB) { res.writeHead(403).end(); return; }
     if (!(await stat(file)).isFile()) throw new Error('not a file');
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });

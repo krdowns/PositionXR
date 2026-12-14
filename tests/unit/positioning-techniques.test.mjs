@@ -66,7 +66,7 @@ test('applyTechnique merges the overrides into a copy', () => {
 });
 
 test('the selected technique sets the projection values the grader reads, and only for that projection', () => {
-  const app = loadApp([...LOGIC_SCRIPTS.slice(0, 5), 'src/positioning/positioning-technique.js']);
+  const app = loadApp([...LOGIC_SCRIPTS.slice(0, LOGIC_SCRIPTS.indexOf('src/core/state.js') + 1), 'src/positioning/positioning-technique.js']);
   app.run(`window.PXWorld = { Techniques: { selectTechnique: ${T.selectTechnique.toString().replace(/^function selectTechnique/, 'function')}, techniquesFor: () => [], applyTechnique: (b, t) => ({ ...b, ...t.overrides }) } };`);
   // selectTechnique above calls techniquesFor from its own module, so give the context one that knows the data
   app.run(`var TECH_DATA = ${JSON.stringify(T.TECHNIQUES)}; function techniquesFor(pj){ const own = TECH_DATA[pj]; return own ? [...own].sort((a,b)=>(b.default?1:0)-(a.default?1:0)) : []; }`);

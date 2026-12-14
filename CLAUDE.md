@@ -8,6 +8,8 @@ It began as a single-file "Virtual positioning lab" (kept untouched in `_origina
 ```powershell
 npm start          # dev server at http://localhost:8765/  (node tools/serve.mjs)
 npm test           # unit tests (node --test tests/unit/)
+npm run build:web  # shippable copy in www/ (production config; build:web:dev for development)
+npm run serve:www  # serve www/ at http://localhost:8766/ to check the build
 ```
 
 If `npm`/`node` are not on PATH in an old shell, use `"C:\Program Files\nodejs\node.exe" tools/serve.mjs`.
@@ -21,7 +23,15 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   `vendor/three/VERSION.md`), loaded through the import map in `index.html` (`three`, `three/addons/`).
   `src/core/three-bridge.mjs` exposes it as the global `THREE` (with `THREE.GLTFLoader`) for the classic scripts,
   with colour management off and the figure renderer set to linear output and x PI light intensities, to keep the
-  r147 look. **supabase-js 2.45.4** still comes from jsDelivr (accounts only; the app works without it).
+  r147 look. **supabase-js 2.45.4** is vendored in `vendor/supabase/` (identical to the jsDelivr file it replaced;
+  accounts only; the app works without it). Nothing loads code from another host; `tools/build-web.mjs` fails if
+  anything would.
+- **Build and platforms** (docs/MOBILE-PLAN.md): `tools/build-web.mjs` copies the shipped files (index.html, src,
+  styles, vendor, assets; no .md) into `www/` (git-ignored), writes the environment from `config/environments.json`
+  into its copy of `config.js` (env, version, build id) and `www/build-info.json`. `www/` is what a web host serves
+  and what Capacitor will package. `src/platform/platform.js` (`PXP`) is the platform adapter: storage strings
+  (used by `STORE`), network status, app lifecycle; web implementation now, native ones later. Core code (positioning,
+  imaging, grading) never calls it.
 - **ES modules** (`*.mjs`) run first, then the **classic scripts**, all marked `defer`, in document order. Classic
   scripts share one global scope; a script may only *use at load time* what earlier scripts (or the modules'
   globals `THREE`, `PXWorld`) defined. Subsystems move to ES modules as they are rebuilt.
@@ -87,6 +97,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 |---|---|
 | `src/core/config.js` | `APP_CONFIG`: product name, storage key prefix, Supabase URL and publishable key |
 | `src/core/assets.js` | `ASSETS`, `loadAssets()` |
+| `src/platform/platform.js` | `PXP`: platform adapter (web implementation): storage, network, lifecycle |
 | `src/services/storage.js` | `STORE`: all device persistence (JSON read/write/append, never throws) |
 | `src/core/base.js` | `$`, `rad`, `clamp`, `S` (20 px = 1 in), `CX/CY` |
 | `src/legacy/svg-anatomy*.js` | Original 2D SVG anatomy (fallback drawings, labels, landmarks). Mostly superseded by the 3D figure. |
@@ -209,6 +220,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 
 - 2026-12-14 (user requirement): PositionXR ships as one product on the web, the App Store (iPhone, iPad) and Google
   Play (Android phones, tablets), with one shared core; Capacitor proposed. Windows is the main development machine, a
-  Mac only for iOS. Audit and plan in `docs/MOBILE-PLAN.md`, for review: no conversion until approved.
+  Mac only for iOS. Audit and plan in `docs/MOBILE-PLAN.md`; M0 (groundwork) and M1 (device spike on
+  a separate branch) approved the same day; later phases still need approval.
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.

@@ -9,7 +9,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 // pure-logic scripts, in index.html order
 export const LOGIC_SCRIPTS = [
-  'src/core/config.js', 'src/services/storage.js', 'src/core/base.js', 'src/data/projections.js',
+  'src/core/config.js', 'src/platform/platform.js', 'src/services/storage.js', 'src/core/base.js', 'src/data/projections.js',
   'src/core/state.js', 'src/physics/technique.js', 'src/exam/practical.js',
 ];
 

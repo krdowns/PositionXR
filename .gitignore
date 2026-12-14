@@ -6,3 +6,6 @@ Thumbs.db
 
 # full-resolution regression images (large; the thumbnails and grading in tests/browser/baselines/*.json are tracked)
 tests/browser/baselines/*/
+
+# build output (tools/build-web.mjs)
+www/
