@@ -121,7 +121,8 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   `window.SWEEP_OPTS={compare:'phase3a'}; await (0,eval)(await (await fetch('/tests/browser/regression-sweep.js')).text())`
   (`save:'name'` writes a baseline to `tests/browser/baselines/` through the dev server). It seeds `Math.random`,
   runs every projection with "Show ideal" and with a fixed set of errors, and returns:
-  - **`gradingFingerprint`: `d55bc589` current** (Phase 3d lower limb: the ankle CR target, see below); `bd7d3860`
+  - **`gradingFingerprint`: `f080c7ef` current** (foot obliques roll the sole: footAP/OB/LO error-case texts; every
+    "Show ideal" still green); `d55bc589` Phase 3d lower limb (the ankle CR target, see below); `bd7d3860`
     Phase 3c to the 3d pilot; `f34a8646` from the original through Phase 3b. `bd7d3860` was changed by
     (1) the hand x-ray fit: the "Show ideal" collimation text of handPA, handOB, handFan, wristPA, wristOB (the ideal
     field comes from the bone extents; verdicts and scores identical), and (2) chestLat and spTLat starting as left
@@ -139,8 +140,9 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
     and T-spine as left laterals, 6 images); `b555693b` (Phase 3d pilot: lateral knee in a natural lateral
     recumbent pose; only kneeLat's 3 images change, grading identical); **`93cfd10` current** (Phase 3d lower limb:
     knee, ankle and foot supine on the table with natural poses; 27 images of the 9 lower-limb projections: table
-    views, the leg settling up to 2.5 degrees, the foot's shin angle, the ankle CR target). Baselines: `r147`, `r187`,
-    `phase3a`, `phase3b`, `phase3c`, `phase3d-pilot`, `phase3d-lowerlimb`.
+    views, the leg settling up to 2.5 degrees, the foot's shin angle, the ankle CR target); **`abce6d26` current** (foot
+    obliques roll the sole about the foot's long axis instead of turning the foot flat; 7 images). Baselines: `r147`,
+    `r187`, `phase3a`, `phase3b`, `phase3c`, `phase3d-pilot`, `phase3d-lowerlimb`, `phase3d-footobl`.
   Any intentional behaviour change will change it; record the new value here with the reason.
   `save` also writes full-resolution PNGs (git-ignored `tests/browser/baselines/<name>/`); `compare` diffs every image
   at full resolution, saves changed ones and `_report.json`, and links the viewer
@@ -189,5 +191,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 - 2026-12-14 (pilot review: "continue with the rest of the lower limb"; hand position deferred): knee, ankle and foot
   migrated to supine-on-the-table techniques. The foot's default moves from a stool with a floor IR to the table, as in
   the proposal; the seated version stays as an alternative.
+- 2026-12-14 (user decision): foot obliques tilt the sole (medial oblique lifts the lateral border, lateral oblique the
+  medial border; the knee leans) instead of turning the foot flat on the IR.
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.

@@ -97,7 +97,11 @@ function figPose(P,am,g){
   {const ax=wp(H).sub(wp(F)).normalize(),pf=q.pf+(am2==='fwd'?(side==='R'?-141:-219.7):0);if(pf)twist(F,ax,pf*d);if(q.pw)twist(H,ax,q.pw*d);}};
  const leg=side=>{const n=side==='R'?'Right':'Left',U=B[n+'UpLeg'],L=B[n+'Leg'],Ft=B[n+'Foot'],mine=side===sel,q=PS(side),h=q.ph*d,k=q.pk*d,bb=(q.pb||0)*d,tt=(q.pt||0)*d;
   if(bb||tt){const sx=side==='R'?-1:1,X=new V(1,0,0),Zz=new V(0,0,1),t=new V(0,-1,0).applyAxisAngle(X,-h).applyAxisAngle(Zz,sx*bb).applyAxisAngle(Y,yaw),e=X.clone().applyAxisAngle(Zz,sx*bb).applyAxisAngle(Y,yaw);aim(U,L,t);if(tt){twist(U,t,-sx*tt);e.applyAxisAngle(t,-sx*tt);}aim(L,Ft,t.clone().applyAxisAngle(e,k));}else if(h||k){const dn=(a)=>new V(0,-Math.cos(a),Math.sin(a)).applyAxisAngle(Y,yaw);aim(U,L,dn(h));aim(L,Ft,dn(h-k));if(ftG&&mine&&(h-k))apply(Ft,new Q().setFromAxisAngle(new V(1,0,0),(h-k)));}
-  if(mine&&ftG&&st.obl)apply(L,new Q().setFromAxisAngle(Y,(side==='R'?1:-1)*st.obl*d));
+  // Foot obliques roll the sole about the foot's long axis (as it lies on the IR): a medial oblique (obl > 0) lifts the
+  // lateral border, a lateral oblique lifts the medial border; the leg leans with it. (The original turned the foot flat
+  // about the vertical, toes in or out, which keeps the sole on the IR and is not how a foot oblique is done.)
+  if(mine&&ftG&&st.obl){const T=B[n+'ToeBase'],ax=wp(T).sub(wp(Ft));ax.y=0;if(ax.lengthSq()>1e-9){ax.normalize();const lat=new V(side==='R'?-1:1,0,0),qq=new Q().setFromAxisAngle(ax,.5),sg=lat.clone().applyQuaternion(qq).y>=0?1:-1,A0=wp(Ft),Hp=wp(U);apply(L,new Q().setFromAxisAngle(ax,sg*st.obl*d));
+   apply(U,new Q().setFromUnitVectors(wp(Ft).sub(Hp).normalize(),A0.sub(Hp).normalize()));}}   // the hip brings the ankle back: the knee leans, the foot stays on the IR
   if(mine&&(kneeG||anG)&&st.obl){const ax=wp(L).sub(wp(U)).normalize();twist(U,ax,(side==='R'?1:-1)*TWSIGN*st.obl*d);}};
  arm('R');arm('L');leg('R');leg('L');
  if(FIG.fingers)['R','L'].forEach(sd=>FIG.fingers[sd].forEach(f=>f.bone.quaternion.identity()));

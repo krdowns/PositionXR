@@ -118,9 +118,9 @@ Lower limb, migrated 2026-12-14 (after the pilot review: "continue with the rest
   the technique's grid/receptor, and a standing platform or low IR position; not built
 - [ ] Knee obliques: the pelvis stays flat (the whole 45 degrees is hip rotation, at the end of its range); a raised hip
   on a sponge needs the leg re-solved, which would change the radiograph
-- [ ] Pre-existing, found while migrating: the foot obliques turn the foot flat on the IR (toes in or out about a
-  vertical axis) instead of tilting the sole 30 to 45 degrees. Fixing it changes the oblique foot radiographs and
-  grading; needs the user's decision
+- [x] Foot obliques tilt the sole (user decision 2026-12-14): the leg rolls about the foot's long axis and the hip
+  brings the ankle back, so the knee leans and the foot stays on the IR (supine and seated). On the 45 degree lateral
+  oblique the foot rests on its lateral forefoot border with the heel about 2 cm up (a sponge in practice; not drawn)
 - [ ] No rigid whole-figure rotations to reach a projection: the patient is positioned the way a radiographer would
   (example: lateral knee lying on the side, not the supine figure rotated so one side hovers over the table). Done for
   the lateral knee only; the trunk itself is still oriented by the room's rigid turn, with the limbs, spine, neck and
