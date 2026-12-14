@@ -38,6 +38,10 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
 - [x] HUD: station and receptor, SID, angle, measured OID (Learning mode only), CR-to-IR centring, travel warnings
 - [x] `beam-geometry.mjs`: `tableFromFocal` handles tilted (cross-table) receptors; `irPxFromCenter` inverse (12 tests)
 - [x] `XR.OID_SOURCE` ('table' default, 'room' = measured in the room). Sweep with 'table': unchanged (`c4b4c0f4`)
+- [x] Exam picker on all screen sizes (it was hidden at 820 px and below): grouped by region and part, previous/next
+- [x] Elbow "candy-wrapper" fixed: forearm twist spread along the forearm by 6 runtime twist bones per side
+  (sweep `129c7541`: 16 hand/wrist images, soft tissue only; grading unchanged)
+- [ ] Upper-arm rotation (`st.hr`) still twists at the shoulder joint; same treatment if it shows
 - [ ] Decision pending: switch the radiograph to the room's measured OID (126/189 images change; wait for 3d poses)
 - [ ] Seated/long-sitting stations are display poses of the upright figure (legs bent for display only); 3d replaces them
 - [ ] Lateral lying poses: the hanging arm or head props the part off the table, inflating the measured OID (HUD says so)

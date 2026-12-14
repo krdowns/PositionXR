@@ -10,7 +10,10 @@ function sync(){
 function changed(){sync();try{PXT.sync();}catch(e){}try{UIT.sync();}catch(e){}if(typeof syncNums==='function')syncNums();drawStage();drawSide();if(typeof roomUpdate==='function')roomUpdate();if(exposed)$('res').classList.add('stale');}
 function clearOut(){$('xr').innerHTML='<p class="hint">Take an exposure to see the image.</p>';$('res').innerHTML='<h2>Evaluation</h2><p class="hint">Your position is checked against the standard for the selected projection.</p>';$('res').classList.remove('stale');}
 const GL={hand:'Hand',wrist:'Wrist',foot:'Foot',ankle:'Ankle',knee:'Knee',elbow:'Elbow',forearm:'Forearm',humerus:'Humerus',chest:'Chest',abd:'Abdomen',pel:'Pelvis and hip',sp:'Spine',sh:'Shoulder girdle',sk:'Skull and facial bones'};
-$('pj').innerHTML=Object.entries(GL).map(([g,l])=>`<optgroup label="${l}">`+Object.entries(PJ).filter(([k])=>k.startsWith(g)).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')+'</optgroup>').join('');
+$('pj').innerHTML=examMenuHTML();
+// step through the projections in menu order (wraps around)
+function pjStep(d){const s=$('pj'),n=s.options.length;s.selectedIndex=(s.selectedIndex+d+n)%n;s.onchange({target:s});}
+$('pjPrev').onclick=()=>pjStep(-1);$('pjNext').onclick=()=>pjStep(1);
 $('pj').onchange=e=>{reset();st.pj=e.target.value;PXT.def();clearOut();if(PR.on)prDef();changed();};
 ['ang','obl','rot','tl','hr','sid','fb','fan'].forEach(id=>$(id).oninput=e=>{st[id]=+e.target.value;changed();});
 $('sz').onchange=e=>{st.size=+e.target.value;changed();};

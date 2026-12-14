@@ -9,8 +9,9 @@
 <body><div class="wrap">
 <header>
  <div><h1>Virtual positioning lab</h1><p>Set the central ray, tube angle, part position and image receptor, then take the exposure.</p></div>
- <div class="hdr-r"><div class="seg" role="group" aria-label="Mode"><button type="button" id="modeP" aria-pressed="true">Learning</button><button type="button" id="modeX" aria-pressed="false">Practical exam</button></div><button id="acct" type="button">Sign in</button><select id="pj" class="pr-only" aria-label="Projection"></select></div>
+ <div class="hdr-r"><div class="seg" role="group" aria-label="Mode"><button type="button" id="modeP" aria-pressed="true">Learning</button><button type="button" id="modeX" aria-pressed="false">Practical exam</button></div><button id="acct" type="button">Sign in</button></div>
 </header>
+<div class="exam-bar pr-only" role="group" aria-label="Choose the exam"><label for="pj">Exam</label><div class="exam-pick"><button type="button" id="pjPrev" aria-label="Previous projection">&#8249;</button><select id="pj"></select><button type="button" id="pjNext" aria-label="Next projection">&#8250;</button></div></div>
 <p class="use pr-only" id="use"></p>
 <section class="card room-card" aria-labelledby="roomT">
  <div class="room-head"><h2 id="roomT">X-ray room</h2><p class="hint">3D teaching approximation of a generic room. Move the equipment directly: it changes the same settings as the controls.</p></div>
@@ -128,6 +129,7 @@
 <script defer src="src/views/head-and-angle-tool.js"></script>
 <script defer src="src/legacy/svg-anatomy-limbs.js"></script>
 <script defer src="src/data/projections.js"></script>
+<script defer src="src/data/exam-menu.js"></script>
 <script defer src="src/core/state.js"></script>
 <script defer src="src/views/table-and-side-view.js"></script>
 <script defer src="src/positioning/anatomical-targets.js"></script>

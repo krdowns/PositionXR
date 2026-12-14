@@ -55,6 +55,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 | `src/legacy/svg-anatomy*.js` | Original 2D SVG anatomy (fallback drawings, labels, landmarks). Mostly superseded by the 3D figure. |
 | `src/views/head-and-angle-tool.js` | Angle tool, head side/top views (skull projections) |
 | `src/data/projections.js` | `PJ`: the 63-projection library (CR, angles, notes, tolerances) |
+| `src/data/exam-menu.js` | `PJ_MENU`: projections grouped by region and part for the Exam picker (unit-tested: all listed once) |
 | `src/core/state.js` | `st` (app state), `reset()`, IR/geometry helpers, tolerance scorer `L()` |
 | `src/views/table-and-side-view.js` | Table view (`drawStage`) and side view (`drawSide`) |
 | `src/positioning/anatomical-targets.js` | `ANS`: CR targets and required coverage computed from the real skeleton |
@@ -62,7 +63,7 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 | `src/imaging/expose.js` | `expose()`: builds the radiograph and evaluation panel |
 | `src/ui/controls.js` | `sync()`, `changed()`, event wiring, drag handling |
 | `src/scene/figure.js` | `FIG`, poses (`FPOSE`, `FIGX`), `figPose()` pose solver, `figInit()` |
-| `src/scene/hand-rig.js` | Runtime thumb and finger rigging (re-weights the skin) |
+| `src/scene/hand-rig.js` | Runtime thumb, finger and forearm-twist rigging (re-weights the skin); `forearmTwist()` runs at the end of `figPose` |
 | `src/imaging/xray-init.js` | Builds x-ray meshes and fits them to the figure's skeleton; projection shaders |
 | `src/imaging/xray-render.js` | `xrayImage()`: renders a radiograph for the current setup |
 | `src/scene/snapshots.js` | Renders the figure to PNG for the table/side views |
@@ -91,8 +92,10 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   - **`gradingFingerprint`: `f34a8646`**, unchanged since the original. Must not change unless grading changes.
   - `compare`: per-image mean/max difference of 48x48 thumbnails (radiographs and table view) against a baseline.
     Run the sweep on a freshly loaded page: the first exposure of a session differs by ~1/255 from later ones.
-  - `fingerprint` (exact pixels): `c1ff9d` original/Three r147; `b223475` r187; **`c4b4c0f4` current** (Phase 3a,
-    receptor SID). Baselines: `r147`, `r187`, `phase3a`.
+  - `fingerprint` (exact pixels): `c1ff9d` original/Three r147; `b223475` r187; `c4b4c0f4` Phase 3a (receptor SID);
+    **`129c7541` current** (forearm twist distributed along the forearm skin: distal forearm soft tissue on hand and
+    wrist radiographs, the arm in their table views; 16 images, bones identical). Baselines: `r147`, `r187`,
+    `phase3a`, `phase3b`.
   Any intentional behaviour change will change it; record the new value here with the reason.
   `save` also writes full-resolution PNGs (git-ignored `tests/browser/baselines/<name>/`); `compare` diffs every image
   at full resolution, saves changed ones and `_report.json`, and links the viewer

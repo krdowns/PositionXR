@@ -53,3 +53,36 @@ function fingerRig(){
   FIG.fingers[sd]=list;});
  si.needsUpdate=true;sw.needsUpdate=true;const nsk=new THREE.Skeleton(sk.bones.concat(nb),sk.boneInverses.concat(ni));mesh.bind(nsk,mesh.bindMatrix);mesh.material.needsUpdate=true;}
 
+// ---- Forearm twist distribution (Phase 3b follow-up)
+// figPose pronates and supinates by twisting the whole ForeArm bone about its long axis (often 90-220 degrees). The skin
+// was weighted Arm -> ForeArm at the elbow, so linear blend skinning wrung all of that twist into the elbow skin (the
+// "candy-wrapper" artefact: a thin, twisted elbow). In the body, pronation is spread along the forearm (the radius rolls
+// over the ulna). This adds FOREARM_SEGS helper bones per side, children of ForeArm at the elbow, that undo a decreasing
+// share of the ForeArm's twist, and re-weights the forearm skin along its length: no twist at the elbow, the full twist
+// at the wrist. Only the skin changes; the x-ray bones stay on ForeArm, so radius and ulna move exactly as before.
+const FOREARM_SEGS=6;
+function forearmRig(){
+ let mesh=null;FIG.sc.traverse(o=>{if(o.isSkinnedMesh)mesh=o;});const sk=mesh.skeleton,g=mesh.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,pos=g.attributes.position;
+ const gc=(a,i,k)=>a.getComponent(i,k),sc=(a,i,k,v)=>a.setComponent(i,k,v),V=THREE.Vector3,nb=[],ni=[];let next=sk.bones.length;FIG.twist={};
+ ['Right','Left'].forEach(n=>{
+  const F=FIG.B[n+'ForeArm'],H=FIG.B[n+'Hand'],fi=sk.bones.indexOf(F),Finv=sk.boneInverses[fi],axis=H.position.clone().normalize(),len=H.position.length(),bones=[],idx=[];
+  for(let k=0;k<FOREARM_SEGS;k++){const b=new THREE.Bone();b.name=n+'ForeArmTwist'+k;F.add(b);bones.push(b);nb.push(b);ni.push(Finv.clone());idx.push(next++);}
+  const at=k=>k<FOREARM_SEGS?idx[k]:fi;   // segment k: share k/FOREARM_SEGS of the twist; the last one is ForeArm itself
+  let moved=0;const p=new V();
+  for(let i=0;i<pos.count;i++){let ks=-1;for(let k=0;k<4;k++)if(gc(si,i,k)===fi&&gc(sw,i,k)>0){ks=k;break;}if(ks<0)continue;
+   p.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix).applyMatrix4(Finv);
+   const t=Math.min(1,Math.max(0,p.dot(axis)/len))*FOREARM_SEGS,k0=Math.min(FOREARM_SEGS-1,Math.floor(t)),u=t-k0,w=gc(sw,i,ks);
+   let kf=-1;for(let k=0;k<4;k++)if(k!==ks&&gc(sw,i,k)===0){kf=k;break;}
+   if(kf<0){sc(si,i,ks,at(u<.5?k0:k0+1));}
+   else{sc(si,i,ks,at(k0));sc(sw,i,ks,w*(1-u));sc(si,i,kf,at(k0+1));sc(sw,i,kf,w*u);}
+   moved++;}
+  FIG.twist[n]={fore:F,axis,bones,moved,rest:FIG.rest[n+'ForeArm'].clone()};});
+ si.needsUpdate=true;sw.needsUpdate=true;mesh.bind(new THREE.Skeleton(sk.bones.concat(nb),sk.boneInverses.concat(ni)),mesh.bindMatrix);FIG.sc.updateMatrixWorld(true);}
+// called at the end of figPose: measure the ForeArm's twist about its own long axis (relative to rest) and let each helper
+// bone undo the share that belongs nearer the elbow
+function forearmTwist(){
+ if(!FIG.twist)return;const q=new THREE.Quaternion();
+ for(const n in FIG.twist){const T=FIG.twist[n],d=q.copy(T.rest).invert().multiply(T.fore.quaternion),pr=d.x*T.axis.x+d.y*T.axis.y+d.z*T.axis.z;
+  let th=2*Math.atan2(pr,d.w);if(th>Math.PI)th-=2*Math.PI;if(th<-Math.PI)th+=2*Math.PI;T.angle=th;
+  T.bones.forEach((b,k)=>b.quaternion.setFromAxisAngle(T.axis,-th*(1-k/FOREARM_SEGS)));}
+ FIG.sc.updateMatrixWorld(true);}

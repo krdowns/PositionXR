@@ -67,7 +67,7 @@ function figInit(){
   FIG.r.outputColorSpace=THREE.LinearSRGBColorSpace;
   FIG.sc=new THREE.Scene();FIG.sc.add(new THREE.AmbientLight(0xffffff,.45*Math.PI));FIG.dl=new THREE.DirectionalLight(0xffffff,.8*Math.PI);FIG.sc.add(FIG.dl);
   const u8=new Uint8Array(ASSETS.model);
-  new THREE.GLTFLoader().parse(u8.buffer,'',g=>{FIG.B={};g.scene.traverse(o=>{if(o.isBone)FIG.B[o.name]=o;if(o.isSkinnedMesh){o.frustumCulled=false;o.material=new THREE.MeshStandardMaterial({color:0xc99c7a,roughness:.8});}});FIG.rest={};for(const k in FIG.B)FIG.rest[k]=FIG.B[k].quaternion.clone();FIG.sc.add(g.scene);FIG.sc.updateMatrixWorld(true);try{thumbRig();}catch(e){FIG.thumbErr=String(e);}try{fingerRig();}catch(e){FIG.fingerErr=String(e);}try{xrayInit();}catch(e){XR.err=String(e);}FIG.ready=true;changed();},()=>{FIG.fail=true;});
+  new THREE.GLTFLoader().parse(u8.buffer,'',g=>{FIG.B={};g.scene.traverse(o=>{if(o.isBone)FIG.B[o.name]=o;if(o.isSkinnedMesh){o.frustumCulled=false;o.material=new THREE.MeshStandardMaterial({color:0xc99c7a,roughness:.8});}});FIG.rest={};for(const k in FIG.B)FIG.rest[k]=FIG.B[k].quaternion.clone();FIG.sc.add(g.scene);FIG.sc.updateMatrixWorld(true);try{thumbRig();}catch(e){FIG.thumbErr=String(e);}try{fingerRig();}catch(e){FIG.fingerErr=String(e);}try{forearmRig();}catch(e){FIG.forearmErr=String(e);}try{xrayInit();}catch(e){XR.err=String(e);}FIG.ready=true;changed();},()=>{FIG.fail=true;});
  }catch(e){FIG.fail=true;}
 }
 const TWSIGN=-1;
@@ -101,4 +101,5 @@ function figPose(P,am,g){
   if(FIG.fingers)FIG.fingers[sel].forEach((f,i)=>f.bone.quaternion.setFromAxisAngle(f.axis,st.fan*[.5,.17,-.17,-.5][i]*d));}
  if(handG&&st.obl){const n=sel==='R'?'Right':'Left',Hh=B[n+'Hand'],Fh=B[n+'ForeArm'];twist(Hh,wp(Hh).sub(wp(Fh)).normalize(),-st.obl*d);}
  if(headG){const Hd=B.Head,pit=(90-st.tl)*d;if(pit){const X=new V(1,0,0);apply(B.neck,new Q().setFromAxisAngle(X,-pit*NKF));apply(Hd,new Q().setFromAxisAngle(X,-pit*(1-NKF)));}if(st.obl)apply(Hd,new Q().setFromAxisAngle(Y,-st.obl*d));}
+if(typeof forearmTwist==='function')forearmTwist();
 }
