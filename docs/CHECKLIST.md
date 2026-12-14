@@ -50,7 +50,9 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
   (`src/imaging/xray-skin.js`), each digit fitted to its skin finger (PA hand thumb no longer sits between digits 1 and 2)
 - [ ] Seated/long-sitting stations are display poses of the upright figure (legs bent for display only); 3d replaces them
 - [ ] Lateral lying poses: the hanging arm or head props the part off the table, inflating the measured OID (HUD says so)
-- [ ] Decision pending: lateral radiograph display (now shown as the tube sees it; mirror so the patient faces left?)
+- [x] Laterals displayed facing left (anterior on the image left), display only: acquisition, grading and the acquired
+  image unchanged (`xrDisplay` in `expose.js`). Side markers: limb side; side nearest the IR for laterals and obliques
+- [x] Shoulder series (AP with rotations, Grashey, clavicle, scapula, scapular Y) at the wall Bucky
 ### 3c: Tube's-eye view (done 2026-12-13)
 - [x] Inset in the room (bottom left; below the room on phones): view from the focal spot along the CR, showing the
   patient's surface only (no anatomy before the exposure), collimator light field with the outside dimmed, crosshair
@@ -61,9 +63,11 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
 - [x] Toggle and size remembered on the device (`pxr_room_ui_v1`)
 - [x] Touch: one finger per piece of equipment, finger-sized picking, touch hints, 44 px controls; synthetic-event and
   phone/tablet viewport checks
-- [ ] Touch on real devices (tablet, touchscreen laptop) before the room interface counts as complete
+- [ ] **Touch on real hardware** (tablet, touchscreen laptop) before the room interface counts as complete. Simulated
+  touch does not count (user requirement, restated 2026-12-13)
 - [ ] Phone layout: the room's readout is tall when it carries a note; table view stays sticky below
 ### 3d: Natural, clinically real positioning (requirements from the user, 2026-12-13; foundational, not cosmetic)
+Audit and architecture proposal: `docs/PHASE3D-PROPOSAL.md` (awaiting the user's review; nothing below is started).
 - [ ] No rigid whole-figure rotations to reach a projection: the patient is positioned the way a radiographer would
   (example: lateral knee lying on the side, not the supine figure rotated so one side hovers over the table)
 - [ ] Positioning techniques per projection where several are clinically used, each a real difference in patient
@@ -77,8 +81,9 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
 - [ ] Hanging-arm and head problems that inflate OID (above); believable seated and long-sitting positions
 - [ ] Clinically appropriate default equipment per projection, reviewed across the library: wall Bucky (PA/lateral
   chest, upright abdomen, upright spine), table Bucky or tabletop (supine abdomen, pelvis, hips; extremities),
-  horizontal beam with vertical IR (cross-table), later portable (mobile unit and detector). The user's message on this
-  was cut off after "distinguish between the table Bucky, tabletop IR, upright wall B..."; rest to be confirmed
+  horizontal beam with vertical IR (cross-table), portable (mobile unit and detector). Equipment to distinguish (user,
+  complete list): table Bucky, tabletop IR, upright wall Bucky, free-standing vertical IR, portable detector with
+  mobile X-ray equipment. Default set-up and accepted alternatives for every projection (audit in the proposal)
 ### 3e-3f
 - [ ] 3e: 3D bones replace the legacy SVG; 3D landmark markers
 - [ ] 3f: Grading on world coordinates; table-view adapter removed

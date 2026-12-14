@@ -44,6 +44,9 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   the bones: anatomy is seen on the radiograph), light field, crosshair, IR outline; in Learning mode the graded CR
   target (`roomModel().target`, from `anTarget`) and the miss in anatomical words (`roomMissWords`). Below the room
   on screens under 560 px. Settings in `pxr_room_ui_v1`.
+- **Radiograph display vs acquisition**: `xrDisplay(j)` in `expose.js` decides only how the image is shown (PA as if
+  facing the patient; laterals facing left, mirrored when needed; side marker; orientation note). It must never change
+  patient position, beam, IR, grading or the acquired image (the sweep captures the acquired image).
 - **Side of a lateral**: `defSide(key)` in `state.js` (left lateral for `chestLat`, `spTLat`); `latView(g)` in
   `figure.js` picks the 'sr' frame (IR on the patient's left) for those groups when `st.ps==='L'`.
 - **X-ray soft tissue of the hand and forearm** (`src/imaging/xray-skin.js`): the x-ray skin is skinned to the
@@ -151,5 +154,9 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 - 2026-12-13: Phase 3d requirements (foundational): natural, clinically real positioning techniques instead of rigid
   whole-figure rotations, with real differences in patient position, IR and beam; clinically appropriate default
   equipment per projection. Details in `docs/CHECKLIST.md` (3d).
+- 2026-12-13 (Phase 3c approval): laterals are displayed with the patient facing left; display is kept separate from
+  acquisition. Shoulder series and scapular Y at the wall Bucky. Equipment types to distinguish: table Bucky, tabletop
+  IR, wall Bucky, free-standing vertical IR, portable. Phase 3d audit and architecture in `docs/PHASE3D-PROPOSAL.md`,
+  to be reviewed before implementation. Real-hardware touch testing stays a completion gate.
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.
