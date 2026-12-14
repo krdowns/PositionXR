@@ -17,10 +17,19 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 ## Architecture (current state)
 
 - **No framework, no bundler, no npm dependencies.** Static files only; deployable to any static host.
-- **Three.js r147** (global `THREE`) and **GLTFLoader** from jsDelivr; **supabase-js 2.45.4** from jsDelivr.
-- **Classic scripts sharing one global scope**, loaded in order by `index.html`. Top-level `const`/`let`/`function`
-  names are visible to every later script. **Order matters**: a script may only *use at load time* what earlier
-  scripts defined. This is a transitional step (Phase 2a); subsystems move to ES modules as they are rebuilt.
+- **Three.js 0.187.0 (r187), vendored** in `vendor/three/` (unmodified files, version and npm integrity in
+  `vendor/three/VERSION.md`), loaded through the import map in `index.html` (`three`, `three/addons/`).
+  `src/core/three-bridge.mjs` exposes it as the global `THREE` (with `THREE.GLTFLoader`) for the classic scripts,
+  with colour management off and the figure renderer set to linear output and x PI light intensities, to keep the
+  r147 look. **supabase-js 2.45.4** still comes from jsDelivr (accounts only; the app works without it).
+- **ES modules** (`*.mjs`) run first, then the **classic scripts**, all marked `defer`, in document order. Classic
+  scripts share one global scope; a script may only *use at load time* what earlier scripts (or the modules'
+  globals `THREE`, `PXWorld`) defined. Subsystems move to ES modules as they are rebuilt.
+- **World model** (`src/world/`, ES modules, pure, unit-tested in Node): `beam-geometry.mjs` computes the focal
+  spot, CR, IR plane, SID/OID and magnification. Exposed to classic scripts as `PXWorld.BeamGeometry`
+  (`world-global.mjs`). The x-ray renderer takes its beam from it. **SID is measured focal spot to IR along the
+  CR** (`XR.SID_MODE='receptor'`); the original app put the IR a further OID behind SID (`'object'`, kept only
+  for comparison).
 - **Assets** were base64 strings in the HTML; now real files fetched at startup by `src/core/assets.js`:
   - `assets/models/patient.glb`: skinned human figure (35.6k vertices, 24 bones, no finger bones). Slimmed with
     `tools/slim-model.mjs` (unused textures and run/walk animations removed: 2.58 MB to 2.04 MB).
@@ -67,9 +76,14 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 ## Testing
 
 - **Regression sweep** (`tests/browser/regression-sweep.js`): run in the browser console on a loaded page:
-  `await (0,eval)(await (await fetch('/tests/browser/regression-sweep.js')).text())`.
-  It seeds `Math.random`, runs every projection with "Show ideal" and with a fixed set of errors, and returns a
-  fingerprint. **Baseline fingerprint: `c1ff9d`** (identical for the original and the Phase 2a split).
+  `window.SWEEP_OPTS={compare:'phase3a'}; await (0,eval)(await (await fetch('/tests/browser/regression-sweep.js')).text())`
+  (`save:'name'` writes a baseline to `tests/browser/baselines/` through the dev server). It seeds `Math.random`,
+  runs every projection with "Show ideal" and with a fixed set of errors, and returns:
+  - **`gradingFingerprint`: `f34a8646`**, unchanged since the original. Must not change unless grading changes.
+  - `compare`: per-image mean/max difference of 48x48 thumbnails (radiographs and table view) against a baseline.
+    Run the sweep on a freshly loaded page: the first exposure of a session differs by ~1/255 from later ones.
+  - `fingerprint` (exact pixels): `c1ff9d` original/Three r147; `b223475` r187; **`c4b4c0f4` current** (Phase 3a,
+    receptor SID). Baselines: `r147`, `r187`, `phase3a`.
   Any intentional behaviour change will change it; record the new value here with the reason.
 - **Unit tests** (`tests/unit/`, Node test runner, `npm test`). `tests/unit/helpers/load-app.mjs` loads the real
   classic scripts (config, storage, base, projections, state, technique, practical) into a Node `vm` context with
@@ -90,5 +104,12 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
 - 2026-12-13: Three.js stays at r147 (global build + legacy GLTFLoader) until Phase 3. Moving to an import map
   means a newer Three.js (r148+ dropped the global builds), which changes rendering and colour management;
   that belongs with the viewport rebuild, where it can be checked visually, not in a no-change refactor.
+- 2026-12-13 (Phase 3a): Three.js upgraded to 0.187.0 and vendored locally (user decision: offline use and
+  long-term reliability). Measured against r147: grading identical, radiographs within 0.1/255 mean, table view
+  ~1/255 (antialiasing differences).
+- 2026-12-13 (Phase 3a): SID now means focal spot to IR, as in radiography and as the exam's magnification model
+  already assumed. The original renderer imaged at SID + OID (e.g. 45 in for a lateral T-spine set at 40 in).
+  Grading unchanged; radiographs with large OID magnify slightly more (worst thumbnail mean diff 7/255).
+- 2026-12-13: The dev server binds to 127.0.0.1 only, because it accepts sweep baseline uploads.
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.

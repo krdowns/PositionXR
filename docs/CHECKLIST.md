@@ -16,7 +16,17 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
 - [ ] Legacy SVG anatomy is NOT dead: it draws "Show bones on the table view" and the no-WebGL fallback. Replace in Phase 3.
 
 ## Phase 3: Positioning environment
-- [ ] Upgrade Three.js (import map, ES module build) and verify rendering against the sweep and screenshots
+### 3a: Foundation (done 2026-12-13)
+- [x] Three.js 0.187.0 vendored in `vendor/three`, import map, bridge to classic scripts; rendering verified against r147
+- [x] Sweep split: grading fingerprint (unchanged, `f34a8646`) plus thumbnail image comparison against saved baselines
+- [x] World model: beam geometry module (focal spot, CR, IR, SID/OID, magnification) drives the x-ray renderer; 10 unit tests
+- [x] SID measured focal spot to IR (was SID + OID in the renderer); measured and documented
+### 3b-3f
+- [ ] 3b: 3D room (generic table with Bucky, wall Bucky, ceiling tube crane, IR), main viewport, camera, draggable equipment
+- [ ] 3c: Tube's-eye inset with collimator light field, guides and readouts
+- [ ] 3d: Body positions incl. all decubitus; region-based posing; neutral exam start
+- [ ] 3e: 3D bones replace the legacy SVG; 3D landmark markers
+- [ ] 3f: Grading on world coordinates; table-view adapter removed
 - [ ] Interactive 3D viewport (orbit, zoom) with table/Bucky, tube and IR as 3D objects
 - [ ] Patient body positions: supine, prone, upright, seated, lateral and decubitus
 - [ ] Move and rotate the patient directly; tube longitudinal/transverse travel, height, swivel

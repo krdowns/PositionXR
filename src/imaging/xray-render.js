@@ -2,8 +2,10 @@
 // Split from the original single-file app; behaviour unchanged. See CLAUDE.md for the module map.
 const XRV={f:{r:[1,0,0],u:[0,1,0],w:[0,0,1]},b:{r:[-1,0,0],u:[0,1,0],w:[0,0,-1]},s:{r:[0,0,-1],u:[0,1,0],w:[1,0,0]},sr:{r:[0,0,1],u:[0,1,0],w:[-1,0,0]},t:{r:[-1,0,0],u:[0,0,1],w:[0,1,0]},tn:{r:[1,0,0],u:[0,0,-1],w:[0,1,0]}};
 XR.cam=null;
-// How SID is measured: 'object' reproduces the original app (focal spot SID from the object, IR a further OID behind).
-XR.SID_MODE='object';
+// How SID is measured. 'receptor' is the radiographic definition (focal spot to IR along the CR) and matches the
+// magnification and unsharpness model in expose.js / practical.js. 'object' reproduces the original app, which put the
+// focal spot SID from the object and the IR a further OID behind it (kept for comparison only).
+XR.SID_MODE='receptor';
 function legClip(g,extra){if(!FIG.ready||(g!=='ft'&&g!=='an'))return null;const n=st.ps==='L'?'Left':'Right',B=FIG.B,A=new THREE.Vector3(),K=new THREE.Vector3();B[n+'Foot'].getWorldPosition(A);B[n+'Leg'].getWorldPosition(K);const ax=K.sub(A).normalize();return{n:ax,d:ax.dot(A)+extra};}
 function xrayScope(g){const sd=st.ps==='L'?'l':'r',arm=st.ps==='L'?3:2,leg=st.ps==='L'?5:4,nm=(a)=>a.map(x=>x+'_'+sd);
  if(['elF','elL','faF','faL','hnM','hnW','hnF','hn'].includes(g))return{layers:[arm],bones:new Set(nm(['humerus','forearm','hand']))};
