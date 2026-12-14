@@ -253,6 +253,7 @@ export function createRoomView(host, api) {
       <div><span>SID</span><b>${fmt(r.sid)} in</b>${detentNote.includes('SID') ? '<em>detent</em>' : ''}</div>
       <div><span>Tube angle</span><b>${r.angleText}</b></div>
       ${learn ? `<div><span>OID (part to IR)</span><b>${fmt(r.oid)} in</b></div>` : ''}
+      ${typeof XR !== 'undefined' && XR.OID_DEV ? `<div><span>Magnification uses</span><b>${XR.OID_SOURCE === 'room' ? 'room OID' : 'fixed ' + fmt(m.oidTableIn) + ' in'}</b><em>dev</em></div>` : ''}
       <div><span>CR to IR centre</span><b>${r.crToIr < 0.25 ? 'centred' : fmt(r.crToIr) + ' in'}</b></div>
       ${warn ? `<div class="rh-warn">${warn}</div>` : ''}`;
     request();

@@ -8,6 +8,10 @@ XR.cam=null;
 XR.SID_MODE='receptor';
 // Where the radiograph's OID comes from: 'table' (per body part, expose.js OID_IN) or 'room' (measured in the 3D room).
 XR.OID_SOURCE='table';
+// development switch: ?oid=room images with the OID measured in the 3D room, ?oid=table with the fixed values; either one
+// also shows which is in use in the room readout. The fixed values stay the default until patient positioning (Phase 3d/3e)
+// makes the room-measured OID trustworthy.
+{const q=/[?&]oid=(room|table)\b/.exec(location.search);if(q){XR.OID_SOURCE=q[1];XR.OID_DEV=true;}}
 function legClip(g,extra){if(!FIG.ready||(g!=='ft'&&g!=='an'))return null;const n=st.ps==='L'?'Left':'Right',B=FIG.B,A=new THREE.Vector3(),K=new THREE.Vector3();B[n+'Foot'].getWorldPosition(A);B[n+'Leg'].getWorldPosition(K);const ax=K.sub(A).normalize();return{n:ax,d:ax.dot(A)+extra};}
 function xrayScope(g){const sd=st.ps==='L'?'l':'r',arm=st.ps==='L'?3:2,leg=st.ps==='L'?5:4,nm=(a)=>a.map(x=>x+'_'+sd);
  if(['elF','elL','faF','faL','hnM','hnW','hnF','hn'].includes(g))return{layers:[arm],bones:new Set(nm(['humerus','forearm','hand']))};
