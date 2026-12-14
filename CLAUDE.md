@@ -1,0 +1,83 @@
+# PositionXR
+
+Interactive 3D radiography positioning and education platform for radiologic technology students.
+It began as a single-file "Virtual positioning lab" (kept untouched in `_original/`, git-ignored, and as the first commit).
+
+## Commands
+
+```powershell
+npm start          # dev server at http://localhost:8765/  (node tools/serve.mjs)
+npm test           # unit tests (node --test tests/unit/)
+```
+
+If `npm`/`node` are not on PATH in an old shell, use `"C:\Program Files\nodejs\node.exe" tools/serve.mjs`.
+The app must be served over HTTP (it fetches its binary assets); opening `index.html` from disk does not work.
+`/_original/positioning-lab.html` is served too, for side-by-side comparison with the original.
+
+## Architecture (current state)
+
+- **No framework, no bundler, no npm dependencies.** Static files only; deployable to any static host.
+- **Three.js r147** (global `THREE`) and **GLTFLoader** from jsDelivr; **supabase-js 2.45.4** from jsDelivr.
+- **Classic scripts sharing one global scope**, loaded in order by `index.html`. Top-level `const`/`let`/`function`
+  names are visible to every later script. **Order matters**: a script may only *use at load time* what earlier
+  scripts defined. This is a transitional step (Phase 2a); subsystems move to ES modules as they are rebuilt.
+- **Assets** were base64 strings in the HTML; now real files fetched at startup by `src/core/assets.js`:
+  - `assets/models/patient.glb`: skinned human figure (35.6k vertices, 24 bones, no finger bones).
+  - `assets/xray/skeleton.bin`: quantized BodyParts3D meshes (30 parts: skull, spine, ribs, limbs, lungs, heart);
+    layout described by `XR_META` in `src/imaging/xray-init.js`.
+
+### Module map (load order)
+
+| File | Contents |
+|---|---|
+| `src/core/assets.js` | `ASSETS`, `loadAssets()` |
+| `src/core/base.js` | `$`, `rad`, `clamp`, `S` (20 px = 1 in), `CX/CY` |
+| `src/legacy/svg-anatomy*.js` | Original 2D SVG anatomy (fallback drawings, labels, landmarks). Mostly superseded by the 3D figure. |
+| `src/views/head-and-angle-tool.js` | Angle tool, head side/top views (skull projections) |
+| `src/data/projections.js` | `PJ`: the 63-projection library (CR, angles, notes, tolerances) |
+| `src/core/state.js` | `st` (app state), `reset()`, IR/geometry helpers, tolerance scorer `L()` |
+| `src/views/table-and-side-view.js` | Table view (`drawStage`) and side view (`drawSide`) |
+| `src/positioning/anatomical-targets.js` | `ANS`: CR targets and required coverage computed from the real skeleton |
+| `src/grading/positioning-check.js` | `check()`: per-criterion green/yellow/red evaluation |
+| `src/imaging/expose.js` | `expose()`: builds the radiograph and evaluation panel |
+| `src/ui/controls.js` | `sync()`, `changed()`, event wiring, drag handling |
+| `src/scene/figure.js` | `FIG`, poses (`FPOSE`, `FIGX`), `figPose()` pose solver, `figInit()` |
+| `src/scene/hand-rig.js` | Runtime thumb and finger rigging (re-weights the skin) |
+| `src/imaging/xray-init.js` | Builds x-ray meshes and fits them to the figure's skeleton; projection shaders |
+| `src/imaging/xray-render.js` | `xrayImage()`: renders a radiograph for the current setup |
+| `src/scene/snapshots.js` | Renders the figure to PNG for the table/side views |
+| `src/services/accounts.js` | `PXR`: Supabase sign-in, attempt sync, progress dialog |
+| `src/physics/technique.js` | `PXT`: technique recommendations, exposure/IQ model |
+| `src/exam/practical.js` | `PXE`: practical exam mode, `grade()`, history (`HX`) |
+| `src/ui/tabs-and-numbers.js` | Control tabs, numeric inputs next to sliders |
+| `src/main.js` | Boot |
+
+## Development standards
+
+- Preserve working behaviour. Before and after any refactor, run the regression sweep (below) and compare.
+- No placeholder features. A feature is done only when it works end-to-end in the browser.
+- Keep radiographs grayscale; never tint them with UI colours.
+- The simulation is an educational approximation; say so in the UI and docs and do not claim detector physics.
+- New code: readable names, ES modules once a subsystem is migrated, no new runtime dependencies without reason.
+- Commit at the end of each working step with a descriptive message.
+
+## Testing
+
+- **Regression sweep** (`tests/browser/regression-sweep.js`): run in the browser console on a loaded page:
+  `await (0,eval)(await (await fetch('/tests/browser/regression-sweep.js')).text())`.
+  It seeds `Math.random`, runs every projection with "Show ideal" and with a fixed set of errors, and returns a
+  fingerprint. **Baseline fingerprint: `c1ff9d`** (identical for the original and the Phase 2a split).
+  Any intentional behaviour change will change it; record the new value here with the reason.
+- **Unit tests** (`tests/unit/`, Node test runner): added as physics/grading code moves into ES modules.
+
+## Decisions log
+
+- 2026-12-13: Project lives at `C:\Users\kerke\PositionXR` (not OneDrive Documents: sync can corrupt `.git`).
+- 2026-12-13: Static, framework-free architecture with native modules as the target; no bundler (none was
+  installed, and none is needed for this size). Revisit if TypeScript or code splitting becomes worthwhile.
+- 2026-12-13: Phase 2a split keeps classic scripts in the original order so behaviour is byte-for-byte identical
+  (verified by the sweep). Module conversion happens per subsystem in later phases.
+- 2026-12-13: Supabase account sync kept as-is (existing working functionality); it will sit behind a storage
+  interface with local storage as the default.
+
+See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.

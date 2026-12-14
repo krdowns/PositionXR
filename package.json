@@ -1,0 +1,14 @@
+{
+  "name": "positionxr",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PositionXR: interactive 3D radiography positioning and education platform",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/unit/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
