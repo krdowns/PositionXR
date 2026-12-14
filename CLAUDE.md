@@ -207,4 +207,8 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   not a dashboard); live guidance in Learning only, off in the exam; legacy 2D views optional. Grading and pixel
   fingerprints unchanged.
 
+- 2026-12-14 (user requirement): PositionXR ships as one product on the web, the App Store (iPhone, iPad) and Google
+  Play (Android phones, tablets), with one shared core; Capacitor proposed. Windows is the main development machine, a
+  Mac only for iOS. Audit and plan in `docs/MOBILE-PLAN.md`, for review: no conversion until approved.
+
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.
