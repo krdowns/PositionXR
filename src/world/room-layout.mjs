@@ -74,8 +74,11 @@ export const STATIONS = {
 };
 
 const ARM_GROUPS = new Set(['hn', 'hnM', 'hnW', 'hnF', 'elF', 'elL', 'faF', 'faL', 'huF', 'huL']);
+// shoulder girdle (AP with rotations, Grashey, clavicle, scapula) and scapular Y: routinely upright at the wall Bucky
+const UPRIGHT_GROUPS = new Set(['sh', 'sY']);
 export function stationFor({ group, tilt, standardSid }) {
   if (tilt) return 'crossTable';
+  if (UPRIGHT_GROUPS.has(group)) return 'wall';
   if (ARM_GROUPS.has(group)) return 'seatedArm';
   if (group === 'an') return 'longSit';
   if (group === 'ft') return 'seatedFoot';
