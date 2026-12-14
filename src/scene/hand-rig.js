@@ -49,7 +49,7 @@ function fingerRig(){
     if(ks<0){FIG.fingerStat.noHand++;return;}
     if(kf<0){let m=-1;for(let k=0;k<4;k++)if(k!==ks&&(m<0||gc(sw,c.i,k)<gc(sw,c.i,m)))m=k;sc(sw,c.i,ks,gc(sw,c.i,ks)+gc(sw,c.i,m));sc(sw,c.i,m,0);kf=m;FIG.fingerStat.noSlot++;}else FIG.fingerStat.ok++;
     const w0=gc(sw,c.i,ks);sc(sw,c.i,ks,w0*(1-t));sc(sw,c.i,kf,w0*t);sc(si,c.i,kf,idx);});
-   list.push({bone:b,axis:T.axis.clone().cross(T.rad.clone().sub(T.uln)).normalize(),mcp});}
+   list.push({bone:b,axis:T.axis.clone().cross(T.rad.clone().sub(T.uln)).normalize(),mcp,tipIdx:tip.i});}
   FIG.fingers[sd]=list;});
  si.needsUpdate=true;sw.needsUpdate=true;const nsk=new THREE.Skeleton(sk.bones.concat(nb),sk.boneInverses.concat(ni));mesh.bind(nsk,mesh.bindMatrix);mesh.material.needsUpdate=true;}
 

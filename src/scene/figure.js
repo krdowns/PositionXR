@@ -101,5 +101,5 @@ function figPose(P,am,g){
   if(FIG.fingers)FIG.fingers[sel].forEach((f,i)=>f.bone.quaternion.setFromAxisAngle(f.axis,st.fan*[.5,.17,-.17,-.5][i]*d));}
  if(handG&&st.obl){const n=sel==='R'?'Right':'Left',Hh=B[n+'Hand'],Fh=B[n+'ForeArm'];twist(Hh,wp(Hh).sub(wp(Fh)).normalize(),-st.obl*d);}
  if(headG){const Hd=B.Head,pit=(90-st.tl)*d;if(pit){const X=new V(1,0,0);apply(B.neck,new Q().setFromAxisAngle(X,-pit*NKF));apply(Hd,new Q().setFromAxisAngle(X,-pit*(1-NKF)));}if(st.obl)apply(Hd,new Q().setFromAxisAngle(Y,-st.obl*d));}
-if(typeof forearmTwist==='function')forearmTwist();
+if(typeof forearmTwist==='function')forearmTwist();if(typeof xraySkinUpdate==='function')xraySkinUpdate();
 }

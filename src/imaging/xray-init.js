@@ -65,7 +65,9 @@ function xrayInit(){
    tips.sort((x,y)=>y.an-x.an);const ce=tips.map(t=>t.an),fid=new Int8Array(n).fill(-1),wt=new Float32Array(n),piv=[];
    for(let f=1;f<5;f++){const tp=tips[f],fr=.1015/tp.lg;piv.push(w.clone().addScaledVector(e1,.1015).addScaledVector(e2,fr*tp.wd));}
    far2.forEach(c=>{let b=0;for(let k=1;k<5;k++)if(Math.abs(c.an-ce[k])<Math.abs(c.an-ce[b]))b=k;if(b>=1){fid[c.i]=b-1;const x=(c.lg-.098)/.032;wt[c.i]=x<=0?0:x>=1?1:x*x*(3-2*x);}});
-   (XR.hand=XR.hand||{})[sd]={base:new Float32Array(P),fid,wt,piv,axis:e3.clone(),geo:hg,cur:null};}
+   (XR.hand=XR.hand||{})[sd]={base:new Float32Array(P),fid,wt,piv,axis:e3.clone(),geo:hg,cur:null};
+   // for the rest-pose fit in xray-skin.js: each vertex's distance along the hand from the wrist
+   XR.handFit=XR.handFit||{};XR.handFit[sd]={lg:Float32Array.from(cand.map(c=>c.lg))};}
   set('femur_'+sd,ml,N+'UpLeg');set('lower_leg_'+sd,mc,N+'Leg');set('patella_'+sd,mc,N+'Leg');
   const s=fig['ankle_'+sd].distanceTo(fig['knee_'+sd])/A('ankle_'+sd).distanceTo(A('knee_'+sd));{const k=s*1.12,yaw=(sd==='r'?1:-1)*10*Math.PI/180,Ay=A('ankle_'+sd);set('foot_'+sd,new M4().makeTranslation(fig['ankle_'+sd].x,fig['ankle_'+sd].y,fig['ankle_'+sd].z).multiply(new M4().makeRotationY(yaw)).multiply(new M4().makeScale(k,k,k)).multiply(new M4().makeTranslation(-Ay.x,-Ay.y,-Ay.z)),N+'Foot');}}
  for(const sd of ['r','l']){const hn='humerus_'+sd,sn='scapula_'+sd;if(!part[hn]||!part[sn]||!mats[hn]||!mats[sn])continue;
@@ -84,5 +86,7 @@ function xrayInit(){
   XR.limb=[];for(let G=0;G<4;G++){const sub=[];if(idx)for(let t=0;t<idx.count;t+=3){const a=idx.getX(t),b=idx.getX(t+1),c=idx.getX(t+2);if(grp[a]===G&&grp[b]===G&&grp[c]===G)sub.push(a,b,c);}
    const g2=new THREE.BufferGeometry();for(const k in g.attributes)g2.setAttribute(k,g.attributes[k]);g2.setIndex(new THREE.BufferAttribute(new Uint32Array(sub),1));
    const m2=new THREE.SkinnedMesh(g2,mesh.material);m2.name='xl_'+G;m2.bind(sk,mesh.bindMatrix);m2.frustumCulled=false;m2.layers.set(2+G);mesh.parent.add(m2);XR.limb.push(m2);}}
+ // ?xskin=0 keeps the old rigid x-ray hand and forearm (development comparison only)
+ if(!/[?&]xskin=0\b/.test(location.search))try{xraySkinInit();}catch(e){XR.skinErr=String(e);console.error(e);}
  XR.rt=null;XR.ready=true;}
 
