@@ -67,9 +67,31 @@ Status: `[x]` done and verified · `[~]` in progress · `[ ]` not started
   touch does not count (user requirement, restated 2026-12-13)
 - [ ] Phone layout: the room's readout is tall when it carries a note; table view stays sticky below
 ### 3d: Natural, clinically real positioning (requirements from the user, 2026-12-13; foundational, not cosmetic)
-Audit and architecture proposal: `docs/PHASE3D-PROPOSAL.md` (awaiting the user's review; nothing below is started).
+Audit and architecture proposal: `docs/PHASE3D-PROPOSAL.md` (approved by the user 2026-12-14: "Approve, start pilot").
+Pilot (lateral knee), built 2026-12-14, **awaiting the user's review before the library is migrated**:
+- [x] Positioning techniques as data (`src/world/positioning-techniques.mjs`, `PXWorld.Techniques`): equipment codes
+  TB/TT/WB/VIR/PORT, body positions, techniques per projection; unmigrated projections get one "standard" technique
+  from their old room station. Selected technique in `st.ptech` (`src/positioning/positioning-technique.js`); its
+  overrides (CR angle, knee flexion, other-leg ideal, note) replace the projection's values while selected
+- [x] Technique picker in the exam bar (learning and practical modes), shown when a projection has more than one;
+  changing technique restarts the set-up from neutral; a new exam starts with the default technique
+- [x] Body-pose solver (`src/scene/body-pose.js`, called at the end of `figPose`): support plane from the trunk, limbs
+  lowered onto it by skin contact, waist sag, neck side-bend onto a pillow, positioning aids sized to fill gaps;
+  cached per pose inputs (about 40 ms to solve, 0.3 ms to re-apply)
+- [x] Lateral knee, lateral recumbent (default, TT): on the affected side, arms forward, head on a pillow, other leg
+  forward on a support, knee on the IR. Contacts within 1 mm of the table; measured OID 9.1 in to 3.4 in; the hovering
+  warning is gone. The thigh slopes about 2 degrees to the table, so the radiograph barely changes (condyles still
+  superimposed at 5 degrees cephalic)
+- [x] Lateral knee, cross-table (trauma, VIR): supine, arms resting, leg on a sponge, other leg raised out of the beam on
+  a leg support, vertical IR in a holder against the lateral knee, horizontal beam, no angle, knee 10 degrees
+- [x] Free-standing vertical IR (VIR) in the room: holder drawn, receptor `verticalIR` (replaces the "held" IR; the
+  cross-table hip uses it too)
+- [ ] Modified lateral knee (semi-recumbent, leg rotated): designed in the proposal, not built in the pilot
+- [ ] Portable (PORT): not built yet
 - [ ] No rigid whole-figure rotations to reach a projection: the patient is positioned the way a radiographer would
-  (example: lateral knee lying on the side, not the supine figure rotated so one side hovers over the table)
+  (example: lateral knee lying on the side, not the supine figure rotated so one side hovers over the table). Done for
+  the lateral knee only; the trunk itself is still oriented by the room's rigid turn, with the limbs, spine, neck and
+  aids solved around it
 - [ ] Positioning techniques per projection where several are clinically used, each a real difference in patient
   position, IR and beam (lateral knee: lateral recumbent; cross-table lateral, supine with a vertical IR and horizontal
   CR; modified leg/patient rotation). Applies to the whole library: lower and upper extremities, shoulder, spine,

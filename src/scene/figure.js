@@ -50,7 +50,7 @@ function figOff(){const g=FIGX[st.pj];if(!FIG.ready||!g)return[0,0];
  const P=FP(g),j=PJ[st.pj];figPose(P,null,g);const live=lmStage(g,P);
  const sv={obl:st.obl,hr:st.hr,fan:st.fan,armR:st.armR,armL:st.armL,pr:st.pr,pl:st.pl};
  st.fan=j.fan??0;st.obl=tobl(j)||0;st.hr=j.hr??0;st.armR=null;st.armL=null;st.pr={pe:0,pf:0,pw:0,ph:0,pk:0,pb:0,pt:0};st.pl={pe:0,pf:0,pw:0,ph:0,pk:0,pb:0,pt:0};
- const ex=PS(st.ps);ex.pk=j.pk??0;ex.pe=j.pe??0;ex.pf=j.pf??0;ex.ph=j.ph??0;if(j.p==='kneeL'){const o=PS(st.ps==='R'?'L':'R');o.ph=55;o.pk=0;}
+ const ex=PS(st.ps);ex.pk=j.pk??0;ex.pe=j.pe??0;ex.pf=j.pf??0;ex.ph=j.ph??0;if(j.p==='kneeL'){const o=PS(st.ps==='R'?'L':'R'),ol=j.othLeg||{ph:55,pk:0};o.ph=ol.ph;o.pk=ol.pk;}
  figPose(P,null,g);const ref=lmStage(g,P);Object.assign(st,sv);return[live[0]-ref[0],live[1]-ref[1]];}
 const ARMS={};['abdAP','abdKUB','abdRPO','abdLPO','spLAP','chestAP','chestLord','spTAP','chestPA','chestLAO','chestRAO','spCAx','spCLat','shAP','shExt','shInt','shGra','shClav','shClavAx','shScap'].forEach(k=>ARMS[k]=['side','rest']);['spTLat','spLLat','chestLat'].forEach(k=>ARMS[k]=['up','perp','fwd']);
 const AMN={side:'along the body',rest:'relaxed, slightly away',perp:'straight out to the side',fwd:'straight forward',up:'above the head',abd:'across the stomach',shl:'with the hand on the opposite shoulder'};
@@ -104,5 +104,6 @@ function figPose(P,am,g){
   if(FIG.fingers)FIG.fingers[sel].forEach((f,i)=>f.bone.quaternion.setFromAxisAngle(f.axis,st.fan*[.5,.17,-.17,-.5][i]*d));}
  if(handG&&st.obl){const n=sel==='R'?'Right':'Left',Hh=B[n+'Hand'],Fh=B[n+'ForeArm'];twist(Hh,wp(Hh).sub(wp(Fh)).normalize(),-st.obl*d);}
  if(headG){const Hd=B.Head,pit=(90-st.tl)*d;if(pit){const X=new V(1,0,0);apply(B.neck,new Q().setFromAxisAngle(X,-pit*NKF));apply(Hd,new Q().setFromAxisAngle(X,-pit*(1-NKF)));}if(st.obl)apply(Hd,new Q().setFromAxisAngle(Y,-st.obl*d));}
+if(typeof bodyPose==='function')bodyPose(P,g,{apply,aim,twist,wp});
 if(typeof forearmTwist==='function')forearmTwist();if(typeof xraySkinUpdate==='function')xraySkinUpdate();
 }

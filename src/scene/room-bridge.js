@@ -26,23 +26,29 @@ function roomWithPose(g,P,station,fn){const ov=roomLegs(station),sv={pr:st.pr,pl
  try{figPose(P,null,g);return fn();}
  finally{if(ov){st.pr=sv.pr;st.pl=sv.pl;figPose(P,null,g);}}}
 function roomExtents(F,station,R,lm){const RL=PXWorld.RoomLayout;
- const key=JSON.stringify([st.pj,st.ps,st.obl,st.hr,st.armR,st.armL,st.fan,st.pr,st.pl,st.tl,station]);
+ const key=JSON.stringify([st.pj,st.ps,st.obl,st.hr,st.armR,st.armL,st.fan,st.pr,st.pl,st.tl,station,st.ptech]);
  if(ROOM.ext.key===key)return ROOM.ext.val;
  const m=roomSkin(),v=new THREE.Vector3(),rad=['table','wall','crossTable'].includes(station)?.22:.10,r=F.r,u=F.u,w=F.w;
- const min=[1e9,1e9,1e9],irMin=[1e9,1e9,1e9];let minW=1e9,hit=0;
+ const min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9],irMin=[1e9,1e9,1e9];let minW=1e9,hit=0;
  m.updateMatrixWorld(true);m.skeleton.update();const n=m.geometry.attributes.position.count;
  for(let i=0;i<n;i+=ROOM_SAMPLE){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);const p=[v.x,v.y,v.z],q=RL.applyR(R,p);
-  for(let k=0;k<3;k++)if(q[k]<min[k])min[k]=q[k];
+  for(let k=0;k<3;k++){if(q[k]<min[k])min[k]=q[k];if(q[k]>max[k])max[k]=q[k];}
   const d=[p[0]-lm[0],p[1]-lm[1],p[2]-lm[2]],dr=d[0]*r[0]+d[1]*r[1]+d[2]*r[2],du=d[0]*u[0]+d[1]*u[1]+d[2]*u[2];
   if(dr*dr+du*du<rad*rad){hit++;for(let k=0;k<3;k++)if(q[k]<irMin[k])irMin[k]=q[k];const dw=p[0]*w[0]+p[1]*w[1]+p[2]*w[2];if(dw<minW)minW=dw;}}
  if(!hit){const q=RL.applyR(R,lm);for(let k=0;k<3;k++)irMin[k]=q[k];minW=lm[0]*w[0]+lm[1]*w[1]+lm[2]*w[2];}
- ROOM.ext={key,val:{min,irMin,minW}};return ROOM.ext.val;}
-const ROOM_LABELS={tableBucky:'IR in the table Bucky',wallBucky:'IR in the wall stand Bucky',tabletopDetector:'IR on the tabletop',floorDetector:'IR on the floor',held:'IR held against the patient'};
+ ROOM.ext={key,val:{min,max,irMin,minW}};return ROOM.ext.val;}
+const ROOM_LABELS={tableBucky:'IR in the table Bucky',wallBucky:'IR in the wall stand Bucky',tabletopDetector:'IR on the tabletop',floorDetector:'IR on the floor',verticalIR:'Vertical IR in a holder against the patient'};
+// positioning aids of the body pose (src/scene/body-pose.js), patient space -> room boxes (thickness is vertical)
+function roomSupports(toRoom){return(typeof BODY!=='undefined'?BODY.supports:[]).map(a=>({kind:a.kind,label:a.label,center:toRoom(a.center),size:[a.size[0],a.thick,a.size[1]]}));}
 // Everything the room view needs, in room space (metres), for the current state. Null when there is no 3D figure.
 function roomModel(){
  if(!(FIG.ready&&XR.ready&&window.PXWorld&&PXWorld.RoomLayout))return null;const g=FIGX[st.pj];if(!g)return null;
  const RL=PXWorld.RoomLayout,BG=PXWorld.BeamGeometry,P=FP(g),F=FRM(P),j=PJ[st.pj],IN=RL.INCH_M;
- const station=RL.stationFor({group:g,tilt:!!P.tilt,standardSid:j.sid??40}),receptor=RL.receptorFor(station,!!techBase(st.pj).grid);
+ // the positioning technique sets up the room (src/world/positioning-techniques.mjs); projections not migrated yet get
+ // the station the room derived for them before Phase 3d
+ const tq=typeof ptech==='function'?ptech():null,TQ=PXWorld.Techniques;
+ const station=tq?tq.station:RL.stationFor({group:g,tilt:!!P.tilt,standardSid:j.sid??40}),receptor=tq?tq.receptor:RL.receptorFor(station,!!techBase(st.pj).grid);
+ const bp=tq&&TQ.BODY_POSITIONS[tq.body]||'',stationLabel=tq&&!tq.legacy?(tq.label.toLowerCase().includes(bp.toLowerCase())?tq.label:`${tq.label}: patient ${bp.toLowerCase()}`):RL.STATIONS[station].label;
  // the CR target exactly as the positioning check uses it (table-view pixels; it poses the figure, so before the room's
  // display-only leg pose)
  const AN=typeof anTarget==='function'?anTarget(j):null,off0=AN?[0,0]:figOff(),tp0=AN?AN.cr:T(j.cr),tgtPx=[tp0[0]+off0[0],tp0[1]+off0[1]];
@@ -51,7 +57,7 @@ function roomModel(){
   const hips=FIG.B.Hips.getWorldPosition(new THREE.Vector3()).toArray();
   let facing=[lm[0]-hips[0],0,lm[2]-hips[2]];if(Math.hypot(facing[0],facing[2])<.03)facing=[0,0,1];
   const R=RL.patientRotation(station,F,facing),ex=roomExtents(F,station,R,lm);
-  const pl=RL.placePatient(station,receptor,{min:ex.min,irMin:ex.irMin,hips:RL.applyR(R,hips),part:RL.applyR(R,lm)}),t=pl.t;
+  const pl=RL.placePatient(station,receptor,{min:ex.min,irMin:ex.irMin,hips:RL.applyR(R,hips),part:RL.applyR(R,lm),zSpan:tq&&!tq.legacy?[ex.min[2],ex.max[2]]:null}),t=pl.t;
   // IR plane depth in patient space (along w), then the measured OID
   const dIR=pl.irPlane?pl.irPlane.value-t[pl.irPlane.axis==='y'?1:0]:ex.minW-RL.ROOM.crossTableGap;
   const oidIn=Math.max(0,(depth-dIR)/IN);
@@ -74,7 +80,7 @@ function roomModel(){
   const target={label:j.crT||'',room:lmShown,missIn:Math.hypot(...miss)/IN,parts:roomMissWords(g,missP)};
   const dx=st.cr.x-st.ir.x,dy=st.cr.y-st.ir.y,pastIn=Math.max(Math.abs(dx)+fw/2-iw/2,Math.abs(dy)+fh/2-ih/2)/S;
   const fieldInfo={w:fw/S,h:fh/S,irW:iw/S,irH:ih/S,pastIn};
-  return {station,receptor,stationLabel:RL.STATIONS[station].label,receptorLabel:ROOM_LABELS[receptor],R,t,F,P,params,angSign:P.angSign||1,display:disp,
+  return {station,receptor,stationLabel,receptorLabel:ROOM_LABELS[receptor],technique:tq&&!tq.legacy?tq.id:null,supports:roomSupports(toRoom),R,t,F,P,params,angSign:P.angSign||1,display:disp,
    oidIn,oidTableIn:OID_IN[j.p]??2.5,tableTop:pl.tableTop,stool:pl.stool,notes:pl.notes,reach,
    part:toRoom(lm),focal,crDir:dir(beam.crDir),crEntry:toRoom(beam.crEntry),crOnIR,axle:dir(F.r),
    ir:{center:irC,right:irR,up:irU,normal:dir(beam.ir.normal),size:[iw/P.a,ih/P.a],nominal:[iw/S,ih/S]},

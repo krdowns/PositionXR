@@ -86,10 +86,14 @@ export function stationFor({ group, tilt, standardSid }) {
   return 'table';
 }
 
-/** Where the IR goes: the Bucky (grid exams on the table), the wall stand, a detector on the tabletop or floor, or held. */
+/**
+ * Where the IR goes: the Bucky (grid exams on the table), the wall stand, a detector on the tabletop or floor, or a
+ * free-standing vertical IR holder against the patient (cross-table work). Techniques (positioning-techniques.mjs) name
+ * their receptor directly; this is the choice for projections that have not been migrated to techniques yet.
+ */
 export function receptorFor(station, usesGrid) {
   if (station === 'wall') return 'wallBucky';
-  if (station === 'crossTable') return 'held';
+  if (station === 'crossTable') return 'verticalIR';
   if (station === 'seatedFoot') return 'floorDetector';
   if (station === 'table' && usesGrid) return 'tableBucky';
   return 'tabletopDetector';
@@ -122,7 +126,8 @@ export function patientRotation(station, frame, facing) {
  *   ext.hips     [x,y,z] hips joint; ext.part [x,y,z] the exam landmark
  *   receptor     from receptorFor()
  * Returns { t: [x,y,z], tableTop, irPlane: {axis:'y'|'x', value}, stool: {x,z,top}|null, notes: [] }.
- * For 'held' (cross-table) the IR plane is not fixed in the room: it is OID-from-contact, handled by the caller.
+ * For 'verticalIR' (cross-table) the IR plane is not fixed in the room: the holder is placed against the patient, so
+ * the IR is at the skin (plus the cover), handled by the caller.
  */
 export function placePatient(station, receptor, ext) {
   const T = ROOM.table, D = ROOM.detector, notes = [];
@@ -133,8 +138,12 @@ export function placePatient(station, receptor, ext) {
       // lying: the lowest skin point rests on the tabletop (or on a detector lying on it)
       let ty = T.top - ext.min[1];
       if (receptor === 'tabletopDetector') ty = Math.max(ty, detTop(T.top) - ext.irMin[1]);
-      t = [0.10 - ext.hips[0], ty, T.centerZ - ext.hips[2]];
-      if (ext.irMin[1] - ext.min[1] > 0.03)
+      // across the table: centred on the hips, or (when given, for natural body poses) the whole body's footprint centred
+      // so arms and legs resting forward stay on the tabletop
+      t = [0.10 - ext.hips[0], ty, T.centerZ - (ext.zSpan ? (ext.zSpan[0] + ext.zSpan[1]) / 2 : ext.hips[2])];
+      if (ext.zSpan && ext.zSpan[1] - ext.zSpan[0] > T.width + 0.10)   // a hand or foot just over the edge is normal
+        notes.push(`The patient is ${(ext.zSpan[1] - ext.zSpan[0]).toFixed(2)} m deep across the table, wider than its ${T.width} m top.`);
+      if (station === 'table' && ext.irMin[1] - ext.min[1] > 0.03 + (receptor === 'tabletopDetector' ? D.thickness : 0))
         notes.push(`The part is held ${((ext.irMin[1] - ext.min[1]) / INCH_M).toFixed(1)} in off the table by another body part (this pose cannot yet move the arms or head out of the way), so OID is larger than in practice.`);
       if (receptor === 'tableBucky') irPlane = { axis: 'y', value: T.top - T.buckyGap };
       if (receptor === 'tabletopDetector') irPlane = { axis: 'y', value: sensor(T.top) };

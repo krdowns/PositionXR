@@ -12,7 +12,7 @@
 // They do not use src/world/beam-geometry.mjs or any renderer code, so a shared wrong assumption would show up.
 // The patient's skin and skeleton are hidden while the phantom is imaged; nothing is left changed afterwards.
 (async function geometryValidation() {
-  for (let i = 0; i < 200 && !(window.FIG && FIG.ready && XR.ready); i++) await new Promise(r => setTimeout(r, 100));
+  for (let i = 0; i < 200 && !(typeof FIG !== 'undefined' && FIG.ready && XR.ready); i++) await new Promise(r => setTimeout(r, 100));
   const IN = 0.0254, RES = 3, g = 'abd', pj = 'abdAP';
   const V = THREE.Vector3, deg = Math.PI / 180;
 
@@ -36,7 +36,8 @@
   const [irW, irH] = [14 * S, 17 * S];
   async function shoot({ sid, ang, oid, ir = cr }) {
     const url = xrayImage({ iq: null, g, cr, ir: { x: ir[0], y: ir[1] }, w: irW, h: irH, sid, ang, oid, res: RES, gain: 1 });
-    const im = new Image(); im.src = url; await im.decode();
+    // onload, not decode(): decode() can stay pending in a page that is not being painted
+    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height).data;

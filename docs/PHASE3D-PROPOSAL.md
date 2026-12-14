@@ -1,6 +1,8 @@
 # Phase 3d: projection audit and positioning architecture (proposal for review)
 
-Status: **proposal, not implemented.** Written 2026-12-13 for the user's review before the larger 3d changes start.
+Status: **approved 2026-12-14; lateral knee pilot built** (lateral recumbent and cross-table; the modified technique and
+portable equipment are not built yet). Progress is tracked in `docs/CHECKLIST.md` (3d). Written 2026-12-13 for the
+user's review before the larger 3d changes start.
 Two small changes requested alongside it are already done (commit `a75af94`): laterals display facing left, and the
 shoulder series (including Grashey and scapular Y) is set up at the wall Bucky.
 

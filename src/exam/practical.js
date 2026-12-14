@@ -53,7 +53,7 @@ function iqCard(c,LX){const m=PXT.cur,j=PJ[st.pj];if(!m)return'';const cl=['bad'
 const PXE={on:false,cur:null,n:0,last:null,
  setMode(on){if(on===this.on)return;this.on=on;this.cur=null;TOLK=1;TANG=[0,0];const b=document.body;b.classList.toggle('exam',on);b.classList.toggle('exam-idle',on);
   $('modeP').setAttribute('aria-pressed',String(!on));$('modeX').setAttribute('aria-pressed',String(on));$('exPanel').hidden=!on;$('xv').checked=false;
-  const k=st?st.pj:'handPA';reset();st.pj=k;PXT.def();clearOut();changed();
+  const k=st?st.pj:'handPA';if(st)st.ptech=null;reset();st.pj=k;PXT.def();clearOut();changed();
   if(on){$('exStart').hidden=false;$('exRun').hidden=true;}},
  start(){const diff=+$('exDiff').value,reg=$('exRegion').value,tr=k=>TIER[k]??2;
   let pool=Object.keys(PJ).filter(k=>(!reg||k.startsWith(reg))&&(diff===1?tr(k)===1:diff===2?tr(k)<=2:true)),note='';
@@ -62,7 +62,7 @@ const PXE={on:false,cur:null,n:0,last:null,
   const hab=diff===1?1:diff===2?(r<.25?0:r<.8?1:2):(r<.33?0:r<.66?1:2),restless=diff===3?Math.random()<.35:diff===2?Math.random()<.12:false;
   TOLK=[1.5,1,.7][diff-1];TANG=[[3,6],[1,3],[0,2]][diff-1];this.last=key;this.n++;
   this.cur={key,side:SIDED(key)?(Math.random()<.5?'R':'L'):defSide(key),diff,hab,restless,attempt:0,note};
-  document.body.classList.remove('exam-idle');this.neutral();this.panel();window.scrollTo(0,0);},
+  document.body.classList.remove('exam-idle');st.ptech=null;this.neutral();this.panel();window.scrollTo(0,0);},
  neutral(){const c=this.cur;UIT.cur='zmw';reset();st.pj=c.key;st.ps=c.side;st.hab=c.hab;st.restless=c.restless?1:0;st.armR='side';st.armL='side';PXR.assisted=false;PXT.def();clearOut();changed();},
  panel(){const c=this.cur,j=PJ[c.key];$('exStart').hidden=true;$('exRun').hidden=false;$('exNo').textContent=`Exam ${this.n} · attempt ${c.attempt+1}`;$('exTag').textContent=DIFFN[c.diff];
   $('exTask').textContent='Perform: '+j.n+(SIDED(c.key)?` (${c.side==='R'?'right':'left'} side)`:'');

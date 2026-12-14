@@ -57,6 +57,16 @@ test('station and receptor choice', () => {
   assert.equal(receptorFor('table', false), 'tabletopDetector');
   assert.equal(receptorFor('wall', true), 'wallBucky');
   assert.equal(receptorFor('seatedFoot', false), 'floorDetector');
+  assert.equal(receptorFor('crossTable', true), 'verticalIR');
+});
+
+test('a natural body pose is centred across the table by its whole footprint', () => {
+  const ext = { min: [-0.9, -0.12, -0.27], irMin: [-0.1, -0.12, -0.1], hips: [0, 0.02, 0], part: [0, 0.05, 0] };
+  const p = placePatient('table', 'tabletopDetector', { ...ext, zSpan: [-0.27, 0.41] });
+  near(p.t[2], ROOM.table.centerZ - 0.07);
+  assert.equal(p.notes.length, 0, 'a hand or foot just over the edge is not reported');
+  const q = placePatient('table', 'tabletopDetector', { ...ext, zSpan: [-0.3, 0.6] });
+  assert.ok(q.notes.some(n => /wider than/.test(n)));
 });
 
 test('lying patient rests on the tabletop; the Bucky IR sits the Bucky gap below it', () => {

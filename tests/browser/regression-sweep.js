@@ -19,13 +19,15 @@
   const opts = window.SWEEP_OPTS || {};
   window.SWEEP_RESULT = null;
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  for (let i = 0; i < 200 && !(window.FIG && FIG.ready && XR.ready); i++) await wait(100);
+  // FIG and XR are top-level consts of classic scripts: global, but not properties of window
+  for (let i = 0; i < 200 && !(typeof FIG !== 'undefined' && FIG.ready && XR.ready); i++) await wait(100);
   if (!(FIG.ready && XR.ready)) return { error: 'figure or x-ray engine not ready', fig: FIG.ready, xr: XR.ready, err: XR.err };
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
   const rows = () => check().map(r => r[0] + ':' + r[1] + ':' + r[2]).join('\n');
   const N = 48, cv = document.createElement('canvas'); cv.width = cv.height = N;
   const cx = cv.getContext('2d', { willReadFrequently: true });
-  const load = async src => { const im = new Image(); im.src = src; await im.decode(); return im; };
+  // onload, not decode(): decode() can stay pending in a page that is not being painted (a hidden preview pane)
+  const load = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image failed to load: ' + String(src).slice(0, 80))); im.src = src; });
   const thumb = async url => {
     if (!url) return null;
     const im = await load(url);

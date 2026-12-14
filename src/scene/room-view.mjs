@@ -163,6 +163,15 @@ export function createRoomView(host, api) {
   const stool = new THREE.Group(); scene.add(stool);
   const seat = cyl(0.2, 0.2, 0.05, mat(COLORS.stool)), post = cyl(0.025, 0.025, 1, mat(0x8c99a6)), sbase = cyl(0.22, 0.24, 0.03, mat(0x46525e));
   stool.add(seat, post, sbase);
+  // positioning aids from the body pose (pillow, sponge, supports): rebuilt when the set-up changes
+  const aids = new THREE.Group(); scene.add(aids);
+  const AID_COLORS = { pillow: 0xe4ebf2, sponge: 0x4fa79d, support: 0x4fa79d, legRest: 0x7d8a97 };
+  let aidsKey = '';
+  // free-standing vertical IR holder (cross-table work): a foot on the support surface, a post up to the IR and a clamp
+  // along its lower edge. Local frame: x along the IR's horizontal edge, y up, z toward the tube.
+  const holder = new THREE.Group(); scene.add(holder); holder.matrixAutoUpdate = false;
+  const holderFoot = box(1, 1, 1, mat(COLORS.equip)), holderPost = box(1, 1, 1, mat(0x8c99a6)), holderClamp = box(1, 1, 1, mat(COLORS.equipDark));
+  holder.add(holderFoot, holderPost, holderClamp);
 
   // ---------- picking
   const roles = new Map();
@@ -323,7 +332,7 @@ export function createRoomView(host, api) {
   const fmt = v => (Math.round(v * 10) / 10).toFixed(1);
   function apply() {
     const m = model;
-    if (!m) { [head, det, buckyIR, irOutline, irCross, beamMesh, beamEdges, crLine, crDot, stool].forEach(o => o.visible = false); elRead.innerHTML = '<b>No 3D set-up for this projection.</b>'; layoutBev(); request(); return; }
+    if (!m) { [head, det, buckyIR, irOutline, irCross, beamMesh, beamEdges, crLine, crDot, stool, aids, holder].forEach(o => o.visible = false); elRead.innerHTML = '<b>No 3D set-up for this projection.</b>'; layoutBev(); request(); return; }
     layoutTable(m.tableTop);
     // tube crane: bridge over the focal spot, telescoping column down to the yoke above the tube head
     const f = V(m.focal), top = railY - 0.07, yokeTop = f.y + 0.3;
@@ -366,6 +375,27 @@ export function createRoomView(host, api) {
     // stool
     stool.visible = !!m.stool;
     if (m.stool) { const s = m.stool; seat.position.set(s.x, s.top - 0.025, s.z); post.scale.y = Math.max(0.05, s.top - 0.08); post.position.set(s.x, 0.03 + (s.top - 0.08) / 2, s.z); sbase.position.set(s.x, 0.015, s.z); }
+    // positioning aids
+    const ak = JSON.stringify(m.supports || []);
+    if (ak !== aidsKey) {
+      aidsKey = ak;
+      while (aids.children.length) { const o = aids.children.pop(); o.geometry.dispose(); o.material.dispose(); }
+      for (const a of m.supports || []) { const b = box(a.size[0], a.size[1], a.size[2], mat(AID_COLORS[a.kind] ?? 0xdfe6ed, { roughness: 0.92 })); b.position.set(a.center[0], a.center[1], a.center[2]); b.userData.label = a.label; aids.add(b); }
+    }
+    aids.visible = true;
+    // vertical IR holder
+    holder.visible = m.receptor === 'verticalIR';
+    if (holder.visible) {
+      const up = new THREE.Vector3(0, 1, 0), hz = n.clone().setY(0).normalize(), hx = new THREE.Vector3().crossVectors(up, hz);
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => c.clone().addScaledVector(R, a * sw / 2).addScaledVector(U, b * sh / 2));
+      const bottom = Math.min(...corners.map(p => p.y)), len = Math.max(...corners.map(p => p.dot(hx))) - Math.min(...corners.map(p => p.dot(hx)));
+      const onTable = Math.abs(c.z - T.centerZ) < T.width / 2 && Math.abs(c.x - T.centerX) < T.length / 2, surf = onTable ? m.tableTop : 0;
+      const h = Math.max(0.01, bottom - surf), back = -(D.thickness - D.sensorDepth) - 0.02;
+      holder.matrix.makeBasis(hx, up, hz).setPosition(c.x, 0, c.z);
+      holderFoot.scale.set(Math.min(0.3, len * 0.6), 0.02, 0.18); holderFoot.position.set(0, surf + 0.01, back - 0.04);
+      holderPost.scale.set(0.035, h, 0.03); holderPost.position.set(0, surf + h / 2, back);
+      holderClamp.scale.set(len * 0.9, 0.025, 0.04); holderClamp.position.set(0, bottom - 0.0125, back + 0.012);
+    }
     // readouts
     const r = m.readout, learn = api.learning();
     warn = !m.reach ? 'The tube cannot reach this position in this room (outside the crane\'s travel).' : (m.notes[0] || '');
