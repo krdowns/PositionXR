@@ -93,6 +93,6 @@ const AC={};
 function anCal(g){const j=PJ[st.pj],key=st.pj+'|'+st.ps;if(AC[key])return AC[key];
  const sv={obl:st.obl,hr:st.hr,fan:st.fan,armR:st.armR,armL:st.armL,pr:st.pr,pl:st.pl},z=()=>({pe:0,pf:0,pw:0,ph:0,pk:0,pb:0,pt:0});
  st.obl=tobl(j)||0;st.hr=j.hr??0;st.fan=0;st.armR=null;st.armL=null;st.pr=z();st.pl=z();
- const P0={...FPOSE[g],a:787.4,v:(g==='pdm'&&st.ps==='L')?'sr':FPOSE[g].v};figPose(P0,null,g);FIG.sc.updateMatrixWorld(true);const lm=anLm(st.pj);Object.assign(st,sv);
+ const P0={...FPOSE[g],a:787.4,v:latView(g)};figPose(P0,null,g);FIG.sc.updateMatrixWorld(true);const lm=anLm(st.pj);Object.assign(st,sv);
  const F=FRM(P0),r=new THREE.Vector3(...F.r),u=new THREE.Vector3(...F.u);return AC[st.pj+'|'+st.ps]={bx:180-P0.a*lm.dot(r),by:205+P0.a*lm.dot(u)};}
 function anTarget(j){const g=FIGX[st.pj];if(!XR.ready||!FIG.ready||!g||!ANS[st.pj])return null;anPrep();const P=FP(g);figPose(P,null,g);FIG.sc.updateMatrixWorld(true);return{cr:anCr(P,st.pj),box:anBox(P,st.pj)};}

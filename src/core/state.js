@@ -2,7 +2,10 @@
 // Split from the original single-file app; behaviour unchanged. See CLAUDE.md for the module map.
 const SIZES=[[14,17],[17,17]];
 let st,exposed=false,TOLK=1,TANG=[0,0],LASTCHK=null;
-function reset(){try{PXR.assisted=false;}catch(e){}st={pj:st?st.pj:'handPA',tl:90,hr:0,cw:17,ch:17,sid:40,zm:0,fan:0,armR:null,armL:null,fb:80,ps:'R',pr:{pe:0,pf:0,pw:0,ph:0,pk:0,pb:0,pt:0},pl:{pe:0,pf:0,pw:0,ph:0,pk:0,pb:0,pt:0},ang:0,obl:0,rot:0,size:0,land:false,ir:{x:200,y:225},cr:{x:140,y:170}};exposed=false;try{PXT.def();}catch(e){}}
+// starting side: lateral chest and lateral T-spine start as a left lateral (left side to the IR), the usual standard;
+// the student can switch to a right lateral. Limb exams start on the right.
+const LEFT_LATERAL=new Set(['chestLat','spTLat']),defSide=k=>LEFT_LATERAL.has(k)?'L':'R';
+function reset(){try{PXR.assisted=false;}catch(e){}st={pj:st?st.pj:'handPA',tl:90,hr:0,cw:17,ch:17,sid:40,zm:0,fan:0,armR:null,armL:null,fb:80,ps:defSide(st?st.pj:'handPA'),pr:{pe:0,pf:0,pw:0,ph:0,pk:0,pb:0,pt:0},pl:{pe:0,pf:0,pw:0,ph:0,pk:0,pb:0,pt:0},ang:0,obl:0,rot:0,size:0,land:false,ir:{x:200,y:225},cr:{x:140,y:170}};exposed=false;try{PXT.def();}catch(e){}}
 const L=(v,a,b)=>v<=a*TOLK?2:v<=b*TOLK?1:0;
 const ar=(dx,dy)=>['→','↘','↓','↙','←','↖','↑','↗'][Math.round((((Math.atan2(dy,dx)*180/Math.PI)+360)%360)/45)%8];
 const mv=(dx,dy)=>[Math.abs(dx)>=4?(dx>0?'right ':'left ')+(Math.abs(dx)/S).toFixed(1)+' in':'',Math.abs(dy)>=4?(dy>0?'down ':'up ')+(Math.abs(dy)/S).toFixed(1)+' in':''].filter(Boolean).join(', ');

@@ -61,7 +61,7 @@ const PXE={on:false,cur:null,n:0,last:null,
   const cand=pool.filter(k=>k!==this.last),src=cand.length?cand:pool,key=src[Math.floor(Math.random()*src.length)],r=Math.random();
   const hab=diff===1?1:diff===2?(r<.25?0:r<.8?1:2):(r<.33?0:r<.66?1:2),restless=diff===3?Math.random()<.35:diff===2?Math.random()<.12:false;
   TOLK=[1.5,1,.7][diff-1];TANG=[[3,6],[1,3],[0,2]][diff-1];this.last=key;this.n++;
-  this.cur={key,side:SIDED(key)?(Math.random()<.5?'R':'L'):'R',diff,hab,restless,attempt:0,note};
+  this.cur={key,side:SIDED(key)?(Math.random()<.5?'R':'L'):defSide(key),diff,hab,restless,attempt:0,note};
   document.body.classList.remove('exam-idle');this.neutral();this.panel();window.scrollTo(0,0);},
  neutral(){const c=this.cur;UIT.cur='zmw';reset();st.pj=c.key;st.ps=c.side;st.hab=c.hab;st.restless=c.restless?1:0;st.armR='side';st.armL='side';PXR.assisted=false;PXT.def();clearOut();changed();},
  panel(){const c=this.cur,j=PJ[c.key];$('exStart').hidden=true;$('exRun').hidden=false;$('exNo').textContent=`Exam ${this.n} · attempt ${c.attempt+1}`;$('exTag').textContent=DIFFN[c.diff];

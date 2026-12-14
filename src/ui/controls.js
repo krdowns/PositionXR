@@ -2,7 +2,7 @@
 // Split from the original single-file app; behaviour unchanged. See CLAUDE.md for the module map.
 function sync(){
  {const[iw,ih]=irDim(),[fw,fh]=fld();$('cw').max=iw/S;$('ch').max=ih/S;$('cw').value=fw/S;$('ch').value=fh/S;$('ocw').textContent=fw/S+' in';$('och').textContent=fh/S+' in';}
- {const fg=!!FIGX[st.pj];$('fanw').style.display=HNG(FIGX[st.pj])?'':'none';$('fan').value=st.fan;$('ofan').textContent=st.fan+'°';$('zmw').style.display=fg?'':'none';$('zm').value=st.zm;$('ozm').textContent=st.zm<=2?'full body':st.zm>=98?'exam area':st.zm+'%';$('armR').value=st.armR||defArm('R');$('armL').value=st.armL||defArm('L');$('fb').value=st.fb;$('ofb').textContent=st.fb+'%';$('ps').value=st.ps;['R','L'].forEach(sd=>['pe','pf','pw','ph','pk','pb','pt'].forEach(i=>{const v=PS(sd)[i];$(i+sd).value=v;$('o'+i+sd).textContent=v+'°';}));}
+ {const fg=!!FIGX[st.pj];$('fanw').style.display=HNG(FIGX[st.pj])?'':'none';$('fan').value=st.fan;$('ofan').textContent=st.fan+'°';$('zmw').style.display=fg?'':'none';$('zm').value=st.zm;$('ozm').textContent=st.zm<=2?'full body':st.zm>=98?'exam area':st.zm+'%';$('armR').value=st.armR||defArm('R');$('armL').value=st.armL||defArm('L');$('fb').value=st.fb;$('ofb').textContent=st.fb+'%';$('ps').value=st.ps;psLabels();['R','L'].forEach(sd=>['pe','pf','pw','ph','pk','pb','pt'].forEach(i=>{const v=PS(sd)[i];$(i+sd).value=v;$('o'+i+sd).textContent=v+'°';}));}
  $('use').innerHTML='<b>Demonstrates:</b> '+(PJ[st.pj].use||'');$('sid').value=st.sid;$('osid').textContent=st.sid+' in';$('ang').value=st.ang;$('hr').value=st.hr;$('oh').textContent=st.hr===0?'0° (neutral)':`${Math.abs(st.hr)}° ${st.hr>0?'external':'internal'}`;$('hrw').style.display=PJ[st.pj].hr!==undefined?'':'none';$('tl').value=st.tl;$('ot').textContent=st.tl+'° to IR';$('tlw').style.display=PJ[st.pj].tl!==undefined?'':'none';$('obl').value=st.obl;$('rot').value=st.rot;$('sz').value=st.size;
  $('oa').textContent=fa(st.ang);$('oo').textContent=fo(st.obl);{const ob=PJ[st.pj].ob||['medial','lateral'];$('ol').textContent=`Part rotation (– ${ob[1]}, + ${ob[0]})`};$('or').textContent=st.rot+'°';
  $('ori').textContent=st.land?'Crosswise':'Lengthwise';$('pj').value=st.pj;$('note').textContent=PJ[st.pj].note;
@@ -14,7 +14,7 @@ $('pj').innerHTML=examMenuHTML();
 // step through the projections in menu order (wraps around)
 function pjStep(d){const s=$('pj'),n=s.options.length;s.selectedIndex=(s.selectedIndex+d+n)%n;s.onchange({target:s});}
 $('pjPrev').onclick=()=>pjStep(-1);$('pjNext').onclick=()=>pjStep(1);
-$('pj').onchange=e=>{reset();st.pj=e.target.value;PXT.def();clearOut();if(PR.on)prDef();changed();};
+$('pj').onchange=e=>{reset();st.pj=e.target.value;st.ps=defSide(st.pj);PXT.def();clearOut();if(PR.on)prDef();changed();};
 ['ang','obl','rot','tl','hr','sid','fb','fan'].forEach(id=>$(id).oninput=e=>{st[id]=+e.target.value;changed();});
 $('sz').onchange=e=>{st.size=+e.target.value;changed();};
 $('ori').onclick=()=>{st.land=!st.land;changed();};
@@ -42,3 +42,8 @@ sd.addEventListener('pointermove',e=>{if(!pdrag)return;const p=sp(e);if(pdrag.k=
 ['pointerup','pointercancel'].forEach(t=>sd.addEventListener(t,()=>pdrag=null));
 $('prb').onclick=()=>{PR.on=!PR.on;if(PR.on)prDef();$('prb').textContent=PR.on?'Hide angle tool':'Angle tool';drawSide();};
 $('pra').onclick=()=>{prDef();PR.on=true;$('prb').textContent='Hide angle tool';drawSide();};
+
+// the side selector reads as a limb side for limb exams and as left / right lateral for the lateral chest and T-spine
+function psLabels(){const s=$('ps'),lat=LEFT_LATERAL.has(st.pj),k=lat?'lat':'limb';if(s.dataset.k===k)return;s.dataset.k=k;
+ s.setAttribute('aria-label',lat?'Side against the image receptor':'Limb being examined');
+ s.options[0].textContent=lat?'Right lateral (right side to the IR)':'Examining the right limb';s.options[1].textContent=lat?'Left lateral (left side to the IR)':'Examining the left limb';}
