@@ -84,3 +84,16 @@ test('the selected technique sets the projection values the grader reads, and on
   assert.equal(app.ev('PJ.kneeLat.ang'), 5);
   assert.equal(app.ev('PJ.kneeLat.__tech'), undefined);
 });
+
+test('lower limb: supine on the table with the IR on the tabletop; the foot can also be done seated', () => {
+  for (const pj of ['footAP', 'footOB', 'footLO', 'ankleAP', 'ankleMo', 'ankleOB', 'kneeAP', 'kneeIO', 'kneeEO']) {
+    const t = T.techniquesFor(pj, null)[0];
+    assert.equal(t.id, 'supine', pj);
+    assert.equal(t.station, 'table', pj);
+    assert.equal(t.equipment, 'TT', pj);
+    assert.ok(t.pose, `${pj} has a body pose`);
+    assert.ok(['foot', 'ankle', 'knee'].includes(t.poseOpts.part), pj);
+  }
+  assert.equal(T.selectTechnique('footAP', 'seated', null).receptor, 'floorDetector');
+  assert.equal(T.techniquesFor('ankleAP', null).length, 1);
+});

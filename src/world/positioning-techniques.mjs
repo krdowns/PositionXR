@@ -65,7 +65,40 @@ export const TECHNIQUES = {
       note: 'Patient supine and not moved onto the side (suspected fracture). Knee extended or only slightly flexed, leg raised on a support so the back of the knee is in the field, other leg raised out of the beam. Vertical IR against the lateral side of the knee, horizontal beam, no angle.',
     },
   ],
+  ...lowerLimbSupine(),
 };
+
+// Lower limb (no grid; docs/PHASE3D-PROPOSAL.md, section 3): the patient lies supine on the table with the IR on the
+// tabletop. The exam leg keeps exactly the pose the projection defines (so the radiograph and grading are unchanged);
+// the body is laid down around it: trunk supine on the table, other leg resting extended, arms along the sides, head on
+// a pillow. Foot: knee flexed, sole flat on the IR. Ankle and knee: leg extended; obliques by rotating the whole leg.
+function lowerLimbSupine() {
+  const out = {};
+  const supine = (label, pose, part, note) => ({
+    id: 'supine', label, default: true,
+    body: 'supine', station: 'table', receptor: 'tabletopDetector', equipment: 'TT', beam: 'vertical',
+    pose, poseOpts: { part }, overrides: {}, supports: ['pillow under the head'], note,
+  });
+  const seatedFoot = {
+    id: 'seated', label: 'Seated, IR on the floor',
+    body: 'seated', station: 'seatedFoot', receptor: 'floorDetector', equipment: 'TT', beam: 'vertical',
+    pose: null, overrides: {}, supports: [],
+    note: 'Patient seated on a stool or chair, knee flexed, sole flat on an IR on the floor. Used for walking outpatients.',
+  };
+  const foot = 'Patient supine (or sitting up) on the table, knee flexed, sole flat on the IR on the tabletop, other leg extended.';
+  out.footAP = [supine('Supine, knee flexed', 'supineFoot', 'foot', foot + ' CR 10 degrees toward the heel.'), seatedFoot];
+  out.footOB = [supine('Supine, knee flexed', 'supineFoot', 'foot', foot + ' Foot turned medially, supported on a sponge.'), seatedFoot];
+  out.footLO = [supine('Supine, knee flexed', 'supineFoot', 'foot', foot + ' Foot turned laterally.'), seatedFoot];
+  const ankle = 'Patient supine on the table, leg extended, foot dorsiflexed, heel on the IR on the tabletop, other leg extended.';
+  out.ankleAP = [supine('Supine, leg extended', 'supineLeg', 'ankle', ankle)];
+  out.ankleMo = [supine('Supine, leg extended', 'supineLeg', 'ankle', ankle + ' Whole leg rotated internally 15 to 20 degrees.')];
+  out.ankleOB = [supine('Supine, leg extended', 'supineLeg', 'ankle', ankle + ' Whole leg rotated internally 45 degrees.')];
+  const knee = 'Patient supine on the table, leg extended, IR on the tabletop under the knee, other leg extended, arms at the sides.';
+  out.kneeAP = [supine('Supine, leg extended', 'supineLeg', 'knee', knee + ' No rotation.')];
+  out.kneeIO = [supine('Supine, leg extended', 'supineLeg', 'knee', knee + ' Whole leg rotated internally 45 degrees.')];
+  out.kneeEO = [supine('Supine, leg extended', 'supineLeg', 'knee', knee + ' Whole leg rotated externally 45 degrees.')];
+  return out;
+}
 
 /** The technique built from the room station for a projection that has not been migrated yet. */
 export function legacyTechnique({ station, receptor }) {

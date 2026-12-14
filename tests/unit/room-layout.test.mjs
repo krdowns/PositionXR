@@ -104,3 +104,22 @@ test('tube travel limits and detents', () => {
   assert.deepEqual(detent(40.6, [40, 72], 0.8), { value: 40, detent: 40 });
   assert.deepEqual(detent(41.2, [40, 72], 0.8), { value: 41.2, detent: null });
 });
+
+test('on the table, a limb imaged along the long axis (foot, ankle) lays the body back: head to the head end', () => {
+  const top = { r: [1, 0, 0], u: [0, 0, -1], w: [0, 1, 0] };   // the ankle's frame: beam along the patient's long axis
+  const R = patientRotation('table', top);
+  assert.ok(R.flat().every(Number.isFinite), 'no degenerate rotation');
+  near(det3(R), 1);
+  nearV(applyR(R, top.w), [0, 1, 0]);                         // beam vertical
+  nearV(applyR(R, [0, 0, -1]), [-1, 0, 0]);                   // behind the sitting body is the head end
+  nearV(applyR(R, [0, 0, 1]), [1, 0, 0]);                     // the leg points to the foot end
+});
+
+test('a natural body pose rests its own support plane on the tabletop', () => {
+  const ext = { min: [-0.9, -0.15, -0.2], irMin: [-0.1, -0.10, -0.1], hips: [0, 0, 0], part: [0, 0, 0] };
+  const p = placePatient('table', 'tabletopDetector', { ...ext, restY: -0.125 });
+  near(p.t[1], ROOM.table.top + 0.125);                        // soft tissue below the plane sinks into the pad
+  assert.equal(p.notes.length, 0);
+  const q = placePatient('table', 'tabletopDetector', ext);    // without a pose: the lowest skin point or the IR decides
+  near(q.t[1], Math.max(ROOM.table.top + 0.15, ROOM.table.top + ROOM.detector.thickness + 0.10));
+});

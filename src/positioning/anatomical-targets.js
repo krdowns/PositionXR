@@ -42,7 +42,13 @@ const ANS={};
  const mt3=()=>{const {v,A,d}=ftAx(),c=cen(v);let lo=1e9,hi=-1e9;v.forEach(p=>{const t=(p.x-A.x)*d.x+(p.z-A.z)*d.z;lo=Math.min(lo,t);hi=Math.max(hi,t);});const tc=(c.x-A.x)*d.x+(c.z-A.z)*d.z,t=lo+.4*(hi-lo);return new V(c.x+d.x*(t-tc),c.y,c.z+d.z*(t-tc));};
  ['footAP','footOB','footLO'].forEach(k=>S(k,mt3,()=>[ftv()],12));
  const ankCov=()=>{const A=ank(),l=vs('lower_leg_'+sd()),f=ftv(),ay=A.y;const ax=new V();FIG.B[(st.ps==='L'?'Left':'Right')+'Leg'].getWorldPosition(ax);ax.sub(A).normalize();return[l.filter(p=>p.clone().sub(A).dot(ax)<.1),f.filter(p=>p.distanceTo(A)<.17)];};
- ['ankleAP','ankleMo','ankleOB'].forEach(k=>S(k,()=>{const A=ank(),B=ftAx();return A.clone().addScaledVector(B.d,.02);},ankCov,12));
+ // Ankle CR: the joint, moved toward the toes as the beam sees them. The shift is the foot's 3D axis projected onto the
+ // image plane (the ankle frames' beam runs along patient +y) times 2.8 cm, at most 2 cm: with the toes toward the tube
+ // (AP, mortise) it is under 1 cm and the CR stays between the malleoli; on the 45 degree oblique the foot is seen
+ // sideways and the CR moves the full 2 cm toward it, so the field covers the foot. The old code renormalised the
+ // projected axis, which on the AP pushed the CR 0.8 in to one side in a direction set by the leg's exact tilt.
+ const ankFoot=()=>{const A=ank();let best=A,bd=-1;ftv().forEach(p=>{const d=p.distanceToSquared(A);if(d>bd){bd=d;best=p;}});const d=best.clone().sub(A).normalize();d.y=0;const n=d.length();return n>1e-6?d.multiplyScalar(Math.min(.028,.02/n)):d;};
+ ['ankleAP','ankleMo','ankleOB'].forEach(k=>S(k,()=>ank().add(ankFoot()),ankCov,12));
   const bn=n=>{const p=new V();FIG.B[(st.ps==='L'?'Left':'Right')+n].getWorldPosition(p);return p;};
   const nr=(a,c,R)=>a.filter(p=>p.distanceTo(c)<R),mid=(a,b)=>a.clone().add(b).multiplyScalar(.5);
   const elb=()=>bn('ForeArm'),wr=()=>bn('Hand'),shd=()=>bn('Arm'),fa=()=>vs('forearm_'+sd()),hm=()=>vs('humerus_'+sd()),hd=()=>vs('hand_'+sd());

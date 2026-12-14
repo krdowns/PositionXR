@@ -87,12 +87,40 @@ Pilot (lateral knee), built 2026-12-14, **awaiting the user's review before the 
   flat on the table in front of the abdomen (steadies the patient). Cross-table: arms along the sides, close to the
   trunk, elbows slightly bent, hands resting beside the thighs. Each segment is lowered onto the table or the body's
   surface (height map of the skin) by contact. Radiographs and grading unchanged
+- [ ] Hand position still looks abnormal (user review 2026-12-14, deferred so the lower limb can proceed). The figure has
+  no finger bones of its own (runtime rig only) and the hands keep their spread rest pose; needs relaxed finger
+  flexion, palm flat on its support, and a natural wrist
 - [x] Lateral knee, cross-table (trauma, VIR): supine, arms resting, leg on a sponge, other leg raised out of the beam on
   a leg support, vertical IR in a holder against the lateral knee, horizontal beam, no angle, knee 10 degrees
 - [x] Free-standing vertical IR (VIR) in the room: holder drawn, receptor `verticalIR` (replaces the "held" IR; the
   cross-table hip uses it too)
 - [ ] Modified lateral knee (semi-recumbent, leg rotated): designed in the proposal, not built in the pilot
 - [ ] Portable (PORT): not built yet
+Lower limb, migrated 2026-12-14 (after the pilot review: "continue with the rest of the lower limb"):
+- [x] Knee AP, medial and lateral oblique; ankle AP, mortise, oblique: supine on the table, IR on the tabletop (TT). The
+  exam leg keeps its projection pose (rotation, flexion); the body is laid down around it (`bodyPivot` turns the body
+  about that leg's hip joint): trunk supine and tilted until the back rests, buttocks sinking up to 2.5 cm into the
+  table pad (`BODY_PAD`), the leg settling up to about 2.5 degrees at the hip onto the IR, other leg resting extended,
+  arms along the sides, head on a pillow. The ankle was a long-sitting display pose; it is now a real supine body.
+  Part on the IR within 7 mm; measured OID knee 5.3 to 4.3 in
+- [x] Foot AP, medial and lateral oblique: default moved from a stool and floor IR to the table (proposal): supine, knee
+  flexed about 110 degrees (shin rising 55 degrees from the sole), sole flat on the IR. Solved from the foot up (the foot
+  does not move; shin, thigh and hip placed so the back rests on the table). "Seated, IR on the floor" kept as an
+  alternative technique
+- [x] The room rests a pose's own support plane on the tabletop (`restY`), so soft tissue that the rigid mesh cannot
+  compress no longer lifts the patient; the table rotation handles frames whose beam runs along the long axis
+- [x] Ankle CR target fixed: it was pushed 2 cm sideways in a near-random direction on the AP (0.8 in off the joint);
+  the shift toward the toes now scales with how sideways the foot is seen (grading fingerprint `d55bc589`)
+- [ ] Ankle, pre-existing: the "Show ideal" field for the 45 degree oblique is 17 in wide (the coverage box takes in
+  the whole foot, which is seen sideways); the figure's ankle pivot sits about 0.5 in lateral of the mortise centre on
+  the AP; ankle radiographs show no soft tissue
+- [ ] Weight-bearing alternatives (standing AP knee at the wall Bucky, standing foot): need the exposure model to follow
+  the technique's grid/receptor, and a standing platform or low IR position; not built
+- [ ] Knee obliques: the pelvis stays flat (the whole 45 degrees is hip rotation, at the end of its range); a raised hip
+  on a sponge needs the leg re-solved, which would change the radiograph
+- [ ] Pre-existing, found while migrating: the foot obliques turn the foot flat on the IR (toes in or out about a
+  vertical axis) instead of tilting the sole 30 to 45 degrees. Fixing it changes the oblique foot radiographs and
+  grading; needs the user's decision
 - [ ] No rigid whole-figure rotations to reach a projection: the patient is positioned the way a radiographer would
   (example: lateral knee lying on the side, not the supine figure rotated so one side hovers over the table). Done for
   the lateral knee only; the trunk itself is still oriented by the room's rigid turn, with the limbs, spine, neck and

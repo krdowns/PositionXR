@@ -108,7 +108,9 @@ export function receptorFor(station, usesGrid) {
 export function patientRotation(station, frame, facing) {
   const up = [0, 1, 0], anterior = [0, 0, 1];
   switch (station) {
-    case 'table':      return rotationFromPairs(frame.w, [0, 1, 0], up, [-1, 0, 0]);   // beam down, head to the head end
+    // beam down, head to the head end. When the beam runs along the patient's long axis (a limb held forward of a
+    // sitting body, as the foot and ankle projections define it), the body lies back: the head goes behind (-z)
+    case 'table':      return rotationFromPairs(frame.w, [0, 1, 0], Math.abs(dot(norm(frame.w), up)) > 0.9 ? [0, 0, -1] : up, [-1, 0, 0]);
     case 'wall':       return rotationFromPairs(frame.w, [1, 0, 0], up, [0, 1, 0]);    // beam toward the wall (-x), upright
     case 'crossTable': return rotationFromPairs(anterior, [0, 1, 0], up, [-1, 0, 0]);  // supine, head to the head end
     case 'seatedArm':  return rotationFromPairs(up, [0, 1, 0], facing, [0, 0, 1]);     // seated on the far side, facing the operator (+z)
@@ -135,16 +137,20 @@ export function placePatient(station, receptor, ext) {
   const detTop = top => top + D.thickness, sensor = top => top + D.thickness - D.sensorDepth;
   switch (station) {
     case 'table': case 'crossTable': {
-      // lying: the lowest skin point rests on the tabletop (or on a detector lying on it)
+      // lying: the lowest skin point rests on the tabletop (or on a detector lying on it). A natural body pose
+      // (body-pose.js) solves its own contacts, including soft tissue that the rigid mesh cannot compress: then its
+      // support plane (ext.restY, room height before translation) is put on the tabletop
       let ty = T.top - ext.min[1];
       if (receptor === 'tabletopDetector') ty = Math.max(ty, detTop(T.top) - ext.irMin[1]);
+      if (Number.isFinite(ext.restY)) ty = T.top - ext.restY;
       // across the table: centred on the hips, or (when given, for natural body poses) the whole body's footprint centred
       // so arms and legs resting forward stay on the tabletop
       t = [0.10 - ext.hips[0], ty, T.centerZ - (ext.zSpan ? (ext.zSpan[0] + ext.zSpan[1]) / 2 : ext.hips[2])];
       if (ext.zSpan && ext.zSpan[1] - ext.zSpan[0] > T.width + 0.10)   // a hand or foot just over the edge is normal
         notes.push(`The patient is ${(ext.zSpan[1] - ext.zSpan[0]).toFixed(2)} m deep across the table, wider than its ${T.width} m top.`);
-      if (station === 'table' && ext.irMin[1] - ext.min[1] > 0.03 + (receptor === 'tabletopDetector' ? D.thickness : 0))
-        notes.push(`The part is held ${((ext.irMin[1] - ext.min[1]) / INCH_M).toFixed(1)} in off the table by another body part (this pose cannot yet move the arms or head out of the way), so OID is larger than in practice.`);
+      const restLow = Number.isFinite(ext.restY) ? ext.restY : ext.min[1];
+      if (station === 'table' && ext.irMin[1] - restLow > 0.03 + (receptor === 'tabletopDetector' ? D.thickness : 0))
+        notes.push(`The part is held ${((ext.irMin[1] - restLow) / INCH_M).toFixed(1)} in off the table by another body part (this pose cannot yet move the arms or head out of the way), so OID is larger than in practice.`);
       if (receptor === 'tableBucky') irPlane = { axis: 'y', value: T.top - T.buckyGap };
       if (receptor === 'tabletopDetector') irPlane = { axis: 'y', value: sensor(T.top) };
       break;

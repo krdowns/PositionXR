@@ -9,7 +9,7 @@ function sync(){
  // positioning technique picker: only when the projection can be done more than one way
  {const TL=typeof ptechList==='function'?ptechList():[],t=TL.length>1?ptech():null,bar=$('techBar');bar.hidden=!t;
   if(t){const s=$('ptech'),h=TL.map(x=>`<option value="${x.id}">${x.label}</option>`).join('');if(s.dataset.h!==h){s.innerHTML=h;s.dataset.h=h;}s.value=t.id;
-   const TQ=PXWorld.Techniques;$('techEq').innerHTML=`<b>${TQ.EQUIPMENT[t.equipment].label}</b> · ${TQ.BODY_POSITIONS[t.body]}`;}}
+   const TQ=PXWorld.Techniques;$('techEq').innerHTML=`<b>${t.receptor==="floorDetector"?"IR on the floor":TQ.EQUIPMENT[t.equipment].label}</b> · ${TQ.BODY_POSITIONS[t.body]}`;}}
 }
 // a new technique starts the patient and equipment again from the neutral set-up for it
 $('ptech').onchange=e=>{const id=e.target.value;st.ptech=id;st.ptechPj=st.pj;if(PXE.on&&PXE.cur){PXE.neutral();return;}const pj=st.pj,ps=st.ps;reset();st.pj=pj;st.ps=ps;ptechSet(id);PXT.def();clearOut();changed();};

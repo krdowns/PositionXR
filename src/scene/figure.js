@@ -78,6 +78,7 @@ function figPose(P,am,g){
  const B=FIG.B,V=THREE.Vector3,Q=THREE.Quaternion,d=Math.PI/180,sel=st.ps||'R',kneeG=(g==='kn'||g==='knL'),headG=(g==='hdF'||g==='hdB'||g==='hdS'),handG=HNG(g),anG=(g==='an'),ftG=(g==='ft'),Y=new V(0,1,0);
  for(const k in FIG.rest)B[k].quaternion.copy(FIG.rest[k]);
  const yaw=(kneeG||headG||handG||anG||ftG)?0:(P.v==='f'?-st.obl:st.obl)*d;
+ if(!FIG.hips0)FIG.hips0=B.Hips.position.clone();B.Hips.position.copy(FIG.hips0);   // body poses may move the root (body-pose.js)
  B.Hips.rotation.y=yaw;FIG.sc.updateMatrixWorld(true);
  const wp=o=>o.getWorldPosition(new V()),
  apply=(bone,q)=>{const pq=bone.parent.getWorldQuaternion(new Q());bone.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));FIG.sc.updateMatrixWorld(true);},

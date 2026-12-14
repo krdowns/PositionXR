@@ -35,13 +35,19 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   exams), the rigid patient-to-room transform and resting placement. Exposed as `PXWorld.RoomLayout`.
 - **Positioning techniques** (Phase 3d; `src/world/positioning-techniques.mjs` = `PXWorld.Techniques`, pure,
   unit-tested): how a projection is done (body position, equipment TB/TT/WB/VIR/PORT, station, receptor, beam, body
-  pose, overrides of the projection's values). Only `kneeLat` has its own techniques so far (lateral recumbent default;
-  cross-table with a vertical IR); every other projection gets one "standard" technique from its old station.
+  pose, overrides of the projection's values). Migrated so far: `kneeLat` (lateral recumbent default;
+  cross-table with a vertical IR) and the rest of the lower limb (knee, ankle, foot: supine on the table, IR on the
+  tabletop; the foot also "seated, IR on the floor"); every other projection gets one "standard" technique from its
+  old station.
   `st.ptech` + `ptechSync()` (`src/positioning/positioning-technique.js`) keep `PJ[st.pj]` = base values + the selected
   technique's overrides (`PJ_BASE` keeps the originals); a default technique must have no overrides.
 - **Body poses** (`src/scene/body-pose.js`, `bodyPose()` at the end of `figPose`): for a technique with a `pose`, rests
   the figure on its supports by skin contact (support plane from the trunk, limbs lowered onto it, waist sag, neck onto
-  a pillow, aids in `BODY.supports` drawn in the room). Solutions are cached by the pose inputs.
+  a pillow, aids in `BODY.supports` drawn in the room). Supine poses (`supineLeg`, `supineFoot`) keep the exam leg's
+  projection pose and lay the body down around it (`bodyPivot` about that leg's hip; the foot pose is solved from the
+  fixed foot up); the buttocks may sink `BODY_PAD` (2.5 cm) into the table pad. The pose reports its support plane in
+  `BODY.info.plane`, and the room rests that plane on the tabletop (`restY` in `placePatient`), so incompressible
+  soft tissue does not lift the patient. Solutions are cached by the pose inputs (bone rotations and the Hips position).
 - **3D room** (`src/scene/room-view.mjs` = `PXRoom`; `src/scene/room-bridge.js` = `roomModel()`, `roomUpdate()`): the
   main viewport. Own WebGL renderer, render on demand; the figure is drawn into it from `FIG.sc` through a
   patient-space camera. Dragging equipment writes `st.cr/st.sid/st.ang/st.ir` and calls `changed()`, so grading and
@@ -115,19 +121,26 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   `window.SWEEP_OPTS={compare:'phase3a'}; await (0,eval)(await (await fetch('/tests/browser/regression-sweep.js')).text())`
   (`save:'name'` writes a baseline to `tests/browser/baselines/` through the dev server). It seeds `Math.random`,
   runs every projection with "Show ideal" and with a fixed set of errors, and returns:
-  - **`gradingFingerprint`: `bd7d3860` current.** `f34a8646` from the original through Phase 3b. Changed by
+  - **`gradingFingerprint`: `d55bc589` current** (Phase 3d lower limb: the ankle CR target, see below); `bd7d3860`
+    Phase 3c to the 3d pilot; `f34a8646` from the original through Phase 3b. `bd7d3860` was changed by
     (1) the hand x-ray fit: the "Show ideal" collimation text of handPA, handOB, handFan, wristPA, wristOB (the ideal
     field comes from the bone extents; verdicts and scores identical), and (2) chestLat and spTLat starting as left
-    lateral. Must not change unless grading changes; record each change here with its reason.
+    lateral. `d55bc589`: the ankle CR target (`anatomical-targets.js`) was the joint plus 2 cm along the foot's direction
+    flattened onto the image plane and renormalised; with the toes toward the tube that direction is nearly arbitrary,
+    so the AP target sat 0.8 in to one side and flipped with the leg's tilt. The shift now scales with how sideways the
+    foot is seen (0.7 cm AP, 1 cm mortise, 2 cm oblique). Only the error-case texts of ankleAP/Mo/OB change; every
+    "Show ideal" is still fully green. Must not change unless grading changes; record each change here with its reason.
   - `compare`: per-image mean/max difference of 48x48 thumbnails (radiographs and table view) against a baseline.
     Run the sweep on a freshly loaded page: the first exposure of a session differs by ~1/255 from later ones.
   - `fingerprint` (exact pixels): `c1ff9d` original/Three r147; `b223475` r187; `c4b4c0f4` Phase 3a (receptor SID);
     `129c7541` Phase 3b (forearm twist distributed along the forearm skin: distal forearm soft tissue on hand and
     wrist radiographs, the arm in their table views; 16 images, bones identical); `9cab80f7` Phase 3c (hand, wrist,
     forearm and elbow bones fitted inside the soft tissue, 30 images incl. edge strips of chest obliques; lateral chest
-    and T-spine as left laterals, 6 images); **`b555693b` current** (Phase 3d pilot: lateral knee in a natural lateral
-    recumbent pose; only kneeLat's 3 images change, grading identical). Baselines: `r147`, `r187`, `phase3a`,
-    `phase3b`, `phase3c`, `phase3d-pilot`.
+    and T-spine as left laterals, 6 images); `b555693b` (Phase 3d pilot: lateral knee in a natural lateral
+    recumbent pose; only kneeLat's 3 images change, grading identical); **`93cfd10` current** (Phase 3d lower limb:
+    knee, ankle and foot supine on the table with natural poses; 27 images of the 9 lower-limb projections: table
+    views, the leg settling up to 2.5 degrees, the foot's shin angle, the ankle CR target). Baselines: `r147`, `r187`,
+    `phase3a`, `phase3b`, `phase3c`, `phase3d-pilot`, `phase3d-lowerlimb`.
   Any intentional behaviour change will change it; record the new value here with the reason.
   `save` also writes full-resolution PNGs (git-ignored `tests/browser/baselines/<name>/`); `compare` diffs every image
   at full resolution, saves changed ones and `_report.json`, and links the viewer
@@ -173,5 +186,8 @@ The app must be served over HTTP (it fetches its binary assets); opening `index.
   to be reviewed before implementation. Real-hardware touch testing stays a completion gate.
 - 2026-12-14: Phase 3d proposal approved; lateral knee pilot built (lateral recumbent and cross-table techniques, body
   pose solver, vertical IR). The library is migrated region by region only after the user reviews the pilot.
+- 2026-12-14 (pilot review: "continue with the rest of the lower limb"; hand position deferred): knee, ankle and foot
+  migrated to supine-on-the-table techniques. The foot's default moves from a stool with a floor IR to the table, as in
+  the proposal; the seated version stays as an alternative.
 
 See `docs/AUDIT.md` for the initial audit and `docs/CHECKLIST.md` for the phase plan and known issues.

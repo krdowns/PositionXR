@@ -57,7 +57,7 @@ function roomModel(){
   const hips=FIG.B.Hips.getWorldPosition(new THREE.Vector3()).toArray();
   let facing=[lm[0]-hips[0],0,lm[2]-hips[2]];if(Math.hypot(facing[0],facing[2])<.03)facing=[0,0,1];
   const R=RL.patientRotation(station,F,facing),ex=roomExtents(F,station,R,lm);
-  const pl=RL.placePatient(station,receptor,{min:ex.min,irMin:ex.irMin,hips:RL.applyR(R,hips),part:RL.applyR(R,lm),zSpan:tq&&!tq.legacy?[ex.min[2],ex.max[2]]:null}),t=pl.t;
+  const pl=RL.placePatient(station,receptor,{min:ex.min,irMin:ex.irMin,hips:RL.applyR(R,hips),part:RL.applyR(R,lm),zSpan:tq&&!tq.legacy?[ex.min[2],ex.max[2]]:null,restY:tq&&tq.pose&&BODY.info&&Number.isFinite(BODY.info.plane)?-BODY.info.plane:null}),t=pl.t;
   // IR plane depth in patient space (along w), then the measured OID
   const dIR=pl.irPlane?pl.irPlane.value-t[pl.irPlane.axis==='y'?1:0]:ex.minW-RL.ROOM.crossTableGap;
   const oidIn=Math.max(0,(depth-dIR)/IN);

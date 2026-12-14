@@ -57,6 +57,30 @@ function bodyLower(H,bone,tip,pen,d,lo,hi){const sv=bodySave([bone]),ax=new THRE
  const f=x=>{bodyRestore(sv);H.twist(bone,ax,x*Math.PI/180);};const r=bodySolve(x=>{f(x);return pen();},lo,hi);f(r);return r;}
 const bodyMid=pts=>pts.reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/Math.max(1,pts.length));
 const bodyHandBones=s=>[bodySide(s)+'Hand',...[0,1,2,3].map(i=>s+'Finger'+i),s==='R'?'headfront':'head_end'];
+// arms relaxed along the sides of a supine patient, close to the trunk, elbows slightly bent, palms turned in toward the
+// thighs, resting on the table (shoulder extension moves the arm toward the table; the skin near the shoulder is the
+// trunk's, not the arm's). q: the trunk's rotation from its standing rest orientation. Returns the extension per side
+function bodyArmsSupine(H,d,L,q){const B=FIG.B,V=THREE.Vector3,T=v=>v.applyQuaternion(q),arms={};
+ for(const s of ['R','L']){const n=bodySide(s),A=B[n+'Arm'],Fo=B[n+'ForeArm'],Hd=B[n+'Hand'],x0=s==='R'?-1:1;
+  H.aim(A,Fo,T(new V(x0*.09,-1,0)));{const u=H.wp(Fo).sub(H.wp(A)).normalize(),e=12*Math.PI/180,lat=T(new V(-x0,0,0)),t=lat.addScaledVector(u,-lat.dot(u)).normalize();
+   H.aim(Fo,Hd,u.clone().multiplyScalar(Math.cos(e)).addScaledVector(t,Math.sin(e)));H.twist(Fo,H.wp(Hd).sub(H.wp(Fo)),x0*BODY_PRONATE*Math.PI/180);}
+  const sv=bodySave(bodyArmBones(s).map(x=>B[x]).filter(Boolean)),ax=T(new V(1,0,0)),sh=H.wp(A);
+  arms[s]=bodySolve(x=>{bodyRestore(sv);H.twist(A,ax,x*Math.PI/180);return bodyMax(bodyPts(bodyArmBones(s)).filter(p=>p.distanceTo(sh)>.12),d)-L;},-25,25);bodyRestore(sv);H.twist(A,ax,arms[s]*Math.PI/180);}
+ return arms;}
+// a room direction (room space) in patient space for the technique's station
+function bodyRoomDir(t,P,v){const RL=PXWorld.RoomLayout,R=RL.patientRotation(t.station,FRM(P),[0,0,1]);return new THREE.Vector3(...RL.applyR(RL.transposeR(R),v)).normalize();}
+// rotation taking the orthonormal pair (h0,a0) onto (h1,a1)
+function bodyBasisQ(h0,a0,h1,a1){const m=(h,a)=>new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(h,a),h,a);return new THREE.Quaternion().setFromRotationMatrix(m(h1,a1).multiply(m(h0,a0).transpose()));}
+// set a bone's world orientation
+function bodySetWorldQ(b,W){const pq=b.parent.getWorldQuaternion(new THREE.Quaternion());b.quaternion.copy(pq.invert().multiply(W));FIG.sc.updateMatrixWorld(true);}
+// the root of the skeleton (rotation and position), saved and restored around trial poses
+const bodySaveRoot=()=>({q:FIG.B.Hips.quaternion.clone(),p:FIG.B.Hips.position.clone()}),bodyRestoreRoot=s=>{FIG.B.Hips.quaternion.copy(s.q);FIG.B.Hips.position.copy(s.p);FIG.sc.updateMatrixWorld(true);};
+// move the whole body rigidly by the world rotation q about the hip joint of the leg U, leaving that leg exactly where
+// it was: the leg under examination (and so the radiograph) does not move; the body is laid down around it
+function bodyPivot(H,U,q){const Hp=FIG.B.Hips,P0=H.wp(U),Wu=U.getWorldQuaternion(new THREE.Quaternion()),h0=H.wp(Hp);
+ H.apply(Hp,q);Hp.position.copy(Hp.parent.worldToLocal(h0.sub(P0).applyQuaternion(q).add(P0)));FIG.sc.updateMatrixWorld(true);bodySetWorldQ(U,Wu);}
+// the trunk's rotation from its rest orientation (the root's world rotation relative to the one it started the pose with)
+const bodyTrunkQ=q0=>FIG.B.Hips.getWorldQuaternion(new THREE.Quaternion()).multiply(q0.clone().invert());
 // a positioning aid between a body point and the support plane: centre and thickness along d, in patient space
 function bodyAid(kind,label,low,d,L,size){const gap=L-low.dot(d);if(gap<0.008)return null;return{kind,label,center:low.clone().addScaledVector(d,gap/2).toArray(),thick:gap,size,down:d.toArray()};}
 
@@ -123,13 +147,7 @@ const BODY_POSES={
  // field, the other leg raised out of the beam (hip and knee flexion from the controls) and resting on a leg support
  crossTableKnee(P,g,H,t){const B=FIG.B,V=THREE.Vector3,sd=st.ps,ot=sd==='R'?'L':'R',d=bodyDown(t,P),aids=[];
   const L=bodyMax(bodyPts(BODY_TRUNK),d);
-  // arms relaxed along the sides, close to the trunk, elbows slightly bent, palms turned in toward the thighs, resting on
-  // the table (shoulder extension moves the arm toward the table; the skin near the shoulder is the trunk's, not the arm's)
-  const arms={};for(const s of ['R','L']){const n=bodySide(s),A=B[n+'Arm'],Fo=B[n+'ForeArm'],Hd=B[n+'Hand'],x0=s==='R'?-1:1;
-   H.aim(A,Fo,new V(x0*.09,-1,0));{const u=H.wp(Fo).sub(H.wp(A)).normalize(),e=12*Math.PI/180,t=new V(-x0,0,0).addScaledVector(u,x0*u.x).normalize();
-    H.aim(Fo,Hd,u.clone().multiplyScalar(Math.cos(e)).addScaledVector(t,Math.sin(e)));H.twist(Fo,H.wp(Hd).sub(H.wp(Fo)),x0*BODY_PRONATE*Math.PI/180);}
-   const sv=bodySave(bodyArmBones(s).map(x=>B[x]).filter(Boolean)),ax=new V(1,0,0),sh=H.wp(A);
-   arms[s]=bodySolve(x=>{bodyRestore(sv);H.twist(A,ax,x*Math.PI/180);return bodyMax(bodyPts(bodyArmBones(s)).filter(p=>p.distanceTo(sh)>.12),d)-L;},-25,25);bodyRestore(sv);H.twist(A,ax,arms[s]*Math.PI/180);}
+  const arms=bodyArmsSupine(H,d,L,new THREE.Quaternion());
   // affected leg: raised at the hip until the back of the knee is clear of the table and the heel does not sink into
   // it, on a sponge under the calf
   const nS=bodySide(sd),US=B[nS+'UpLeg'],LS=B[nS+'Leg'],X=new V(1,0,0),clear=.05;
@@ -142,7 +160,64 @@ const BODY_POSES={
   // head on a small pillow
   {const a=bodyAid('pillow','Pillow under the head',bodyLow(bodyPts(['Head','neck']),d),d,L,[.36,.26]);if(a)aids.push(a);}
   return{aids,info:{plane:L,legLift:lift,arms}};},
+
+ // supine, the leg under examination extended (knee, ankle): the leg keeps the pose the projection gives it (rotation,
+ // knee flexion), and the body is laid down around it. The trunk is turned supine about that leg's hip joint and tilted
+ // until the back rests on the table; the leg then settles a few degrees at the hip onto the IR and the table; the other
+ // leg, arms and head follow
+ supineLeg(P,g,H,t){const B=FIG.B,sd=st.ps,ot=sd==='R'?'L':'R',nS=bodySide(sd),US=B[nS+'UpLeg'],d=bodyDown(t,P),aids=[];
+  const q0=B.Hips.getWorldQuaternion(new THREE.Quaternion()),hd=bodySupineTrunk(H,US,t,P,d);
+  // the pelvis tilts about the hip joint until the upper back rests on the table as well as the buttocks. The buttocks
+  // may sink BODY_PAD into the table pad, as the pad and the soft tissue compress under the weight of the pelvis
+  const lat=new THREE.Vector3().crossVectors(hd,d).normalize(),r0=bodySaveRoot(),u0=US.quaternion.clone();
+  const tilt=x=>{bodyRestoreRoot(r0);US.quaternion.copy(u0);FIG.sc.updateMatrixWorld(true);bodyPivot(H,US,new THREE.Quaternion().setFromAxisAngle(lat,x*Math.PI/180));};
+  const plane=()=>bodyMax(bodyPts(['Hips']),d)-BODY_PAD,back=()=>bodyMax(bodyPts(['Spine01','Spine02','RightShoulder','LeftShoulder']),d)-plane();
+  tilt(-15);const fa=back();tilt(15);const sg=fa>back()?-1:1;
+  const pitch=sg*bodySolve(x=>{tilt(sg*x);return back();},-15,15);tilt(pitch);const L=plane();
+  // the leg settles at the hip until it rests: the part on the IR on the tabletop, the calf and heel on the table (the
+  // thigh is thicker than the calf, so the extended leg slopes a few degrees down to the heel, as on a real table)
+  const det=t.receptor==='tabletopDetector'?PXWorld.RoomLayout.ROOM.detector.thickness:0,nPart=nS+(t.poseOpts&&t.poseOpts.part==='knee'?'Leg':'Foot');
+  const LS=B[nS+'Leg'],s4=bodySave([US,LS,B[nS+'Foot']]),hip=H.wp(US);
+  const rest=()=>{const c=H.wp(B[nPart]);let m=-1e9;for(const p of bodyPts([nS+'UpLeg',nS+'Leg',nS+'Foot',nS+'ToeBase'])){if(p.distanceTo(hip)<.25)continue;m=Math.max(m,p.dot(d)+(p.distanceTo(c)<.16?det:0));}return m-L;};
+  const slope=bodySolve(x=>{bodyRestore(s4);bodySwing(H,US,LS,d,x);return rest();},-8,12);bodyRestore(s4);bodySwing(H,US,LS,d,slope);
+  bodySupineRest(H,d,L,ot,q0,aids);
+  return{aids,info:{plane:L,trunkTilt:pitch,legSlope:slope}};},
+
+ // supine, knee flexed, sole flat on the IR (foot): the foot keeps exactly the pose the projection gives it. The shin
+ // rises from the ankle toward the head, the thigh comes down from the knee to the hip joint, and the trunk lies supine
+ // with its back on the table (the hip's height is solved so the back neither floats nor sinks)
+ supineFoot(P,g,H,t){const B=FIG.B,V=THREE.Vector3,sd=st.ps,ot=sd==='R'?'L':'R',nS=bodySide(sd),US=B[nS+'UpLeg'],LS=B[nS+'Leg'],Ft=B[nS+'Foot'],d=bodyDown(t,P),aids=[];
+  const det=t.receptor==='tabletopDetector'?PXWorld.RoomLayout.ROOM.detector.thickness:0;
+  const q0=B.Hips.getWorldQuaternion(new THREE.Quaternion()),A=H.wp(Ft),Qf=Ft.getWorldQuaternion(new THREE.Quaternion());
+  const ls=H.wp(LS).distanceTo(A),lt=H.wp(US).distanceTo(H.wp(LS)),L=bodyMax(bodyPts([nS+'Foot',nS+'ToeBase']),d)+det;
+  const flat=v=>v.addScaledVector(d,-v.dot(d)).normalize(),hd=flat(bodyRoomDir(t,P,[-1,0,0])),e=new V().crossVectors(hd,d).normalize();
+  const toes=flat(H.wp(B[nS+'ToeBase']).sub(A)),beta=BODY_FOOT.shin*Math.PI/180;
+  // the shin in the plane of the foot, rising toward the head end: the leg turns with the foot in the obliques
+  const K=A.clone().addScaledVector(toes.clone().negate().multiplyScalar(Math.cos(beta)).addScaledVector(d,-Math.sin(beta)).normalize(),ls);
+  const r0=bodySaveRoot(),legS=bodySave([US,LS,Ft]);
+  const place=hh=>{bodyRestoreRoot(r0);bodyRestore(legS);H.apply(B.Hips,bodyBasisQ(new V(0,1,0),new V(0,0,1),hd,d.clone().negate()));
+   const dd=(L-hh)-K.dot(d),de=A.dot(e)-K.dot(e),dh=Math.sqrt(Math.max(1e-6,lt*lt-dd*dd-de*de)),Hj=K.clone().addScaledVector(hd,dh).addScaledVector(d,dd).addScaledVector(e,de);
+   const hp=H.wp(B.Hips).add(Hj.clone().sub(H.wp(US)));B.Hips.position.copy(B.Hips.parent.worldToLocal(hp));FIG.sc.updateMatrixWorld(true);
+   H.aim(US,LS,K.clone().sub(Hj));H.aim(LS,Ft,A.clone().sub(H.wp(LS)));bodySetWorldQ(Ft,Qf);};
+  let hh=.10;for(let i=0;i<4;i++){place(hh);hh+=bodyMax(bodyPts(BODY_TRUNK),d)-L;}place(hh);
+  bodySupineRest(H,d,L,ot,q0,aids);
+  return{aids,info:{plane:L,hipHeight:hh,shinRise:BODY_FOOT.shin,kneeFlexion:180-H.wp(US).sub(H.wp(LS)).angleTo(A.clone().sub(H.wp(LS)))*180/Math.PI}};},
 };
+// foot on the table: the shin's rise from the sole's plane (degrees)
+const BODY_FOOT={shin:55};
+// how far the buttocks may sink into the table pad and their own soft tissue (m): the mesh cannot compress
+const BODY_PAD=.025;
+// the trunk turned supine on the table about the hip joint of the leg U (that leg does not move). Returns the direction
+// of the head end in patient space
+function bodySupineTrunk(H,U,t,P,d){const V=THREE.Vector3,hd=bodyRoomDir(t,P,[-1,0,0]);hd.addScaledVector(d,-hd.dot(d)).normalize();
+ const q=bodyBasisQ(new V(0,1,0),new V(0,0,1),hd,d.clone().negate());
+ if(2*Math.acos(Math.min(1,Math.abs(q.w)))>.005)bodyPivot(H,U,q);return hd;}
+// a supine patient at rest: the other leg extended and resting on the table, arms along the sides, head on a pillow
+function bodySupineRest(H,d,L,ot,q0,aids){const B=FIG.B,nO=bodySide(ot),UO=B[nO+'UpLeg'],LO=B[nO+'Leg'],s=bodySave([UO,LO,B[nO+'Foot']]);
+ const hip=H.wp(UO),g=bodySolve(x=>{bodyRestore(s);bodySwing(H,UO,LO,d,x);return bodyMax(bodyPts([nO+'UpLeg',nO+'Leg',nO+'Foot',nO+'ToeBase']).filter(p=>p.distanceTo(hip)>.25),d)-L;},-20,25);
+ bodyRestore(s);bodySwing(H,UO,LO,d,g);
+ bodyArmsSupine(H,d,L,bodyTrunkQ(q0));
+ const a=bodyAid('pillow','Pillow under the head',bodyLow(bodyPts(['Head','neck']),d),d,L,[.36,.26]);if(a)aids.push(a);}
 
 // key of everything the solution depends on
 function bodyKey(t,P,g){return JSON.stringify([st.pj,st.ps,t.id,P.v,g,st.pr,st.pl,st.obl,st.hr,st.armR,st.armL]);}
@@ -154,7 +229,7 @@ function bodyPose(P,g,H){BODY.supports=[];BODY.info=null;
  if(hit){hit.apply(H);BODY.supports=hit.aids;BODY.info=hit.info;return;}
  // solve, then record the solved bone rotations so later calls only re-apply them
  const before=new Map(Object.values(FIG.B).map(b=>[b,b.quaternion.clone()]));
- const res=BODY_POSES[t.pose](P,g,H,t),changedB=[];
+ const res=BODY_POSES[t.pose](P,g,H,t),changedB=[],hipsAt=FIG.B.Hips.position.clone();
  for(const[b,q]of before)if(!b.quaternion.equals(q))changedB.push([b,b.quaternion.clone()]);
- const rec={aids:res.aids,info:res.info,apply(){changedB.forEach(([b,q])=>b.quaternion.copy(q));FIG.sc.updateMatrixWorld(true);}};
+ const rec={aids:res.aids,info:res.info,apply(){changedB.forEach(([b,q])=>b.quaternion.copy(q));FIG.B.Hips.position.copy(hipsAt);FIG.sc.updateMatrixWorld(true);}};
  if(BODY.cache.size>200)BODY.cache.clear();BODY.cache.set(key,rec);BODY.supports=rec.aids;BODY.info=rec.info;}
