@@ -82,6 +82,11 @@ Pilot (lateral knee), built 2026-12-14, **awaiting the user's review before the 
   forward on a support, knee on the IR. Contacts within 1 mm of the table; measured OID 9.1 in to 3.4 in; the hovering
   warning is gone. The thigh slopes about 2 degrees to the table, so the radiograph barely changes (condyles still
   superimposed at 5 degrees cephalic)
+- [x] Natural arms (user review 2026-12-14: "the arms are in unnatural positions"). Lateral recumbent: the arm underneath
+  forward on the table, elbow bent, palm down in front of the face; the arm on top reaching forward over the chest, hand
+  flat on the table in front of the abdomen (steadies the patient). Cross-table: arms along the sides, close to the
+  trunk, elbows slightly bent, hands resting beside the thighs. Each segment is lowered onto the table or the body's
+  surface (height map of the skin) by contact. Radiographs and grading unchanged
 - [x] Lateral knee, cross-table (trauma, VIR): supine, arms resting, leg on a sponge, other leg raised out of the beam on
   a leg support, vertical IR in a holder against the lateral knee, horizontal beam, no angle, knee 10 degrees
 - [x] Free-standing vertical IR (VIR) in the room: holder drawn, receptor `verticalIR` (replaces the "held" IR; the
