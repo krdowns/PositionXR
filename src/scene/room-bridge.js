@@ -1,4 +1,4 @@
-﻿// src/scene/room-bridge.js
+// src/scene/room-bridge.js
 // Connects the 3D radiographic room (src/scene/room-view.mjs, global PXRoom) to the positioning state `st`.
 //
 // The room is built around exactly the geometry the x-ray renderer uses (src/world/beam-geometry.mjs): the patient
@@ -43,6 +43,9 @@ function roomModel(){
  if(!(FIG.ready&&XR.ready&&window.PXWorld&&PXWorld.RoomLayout))return null;const g=FIGX[st.pj];if(!g)return null;
  const RL=PXWorld.RoomLayout,BG=PXWorld.BeamGeometry,P=FP(g),F=FRM(P),j=PJ[st.pj],IN=RL.INCH_M;
  const station=RL.stationFor({group:g,tilt:!!P.tilt,standardSid:j.sid??40}),receptor=RL.receptorFor(station,!!techBase(st.pj).grid);
+ // the CR target exactly as the positioning check uses it (table-view pixels; it poses the figure, so before the room's
+ // display-only leg pose)
+ const AN=typeof anTarget==='function'?anTarget(j):null,off0=AN?[0,0]:figOff(),tp0=AN?AN.cr:T(j.cr),tgtPx=[tp0[0]+off0[0],tp0[1]+off0[1]];
  return roomWithPose(g,P,station,()=>{
   const lm=((P.tilt&&anLm(st.pj))?anLm(st.pj):lmWorld(g)).toArray(),depth=RL.vec3.dot(lm,F.w);
   const hips=FIG.B.Hips.getWorldPosition(new THREE.Vector3()).toArray();
@@ -62,13 +65,52 @@ function roomModel(){
   const corner=(a,b)=>RL.vec3.add(crOnIR,RL.vec3.add(RL.vec3.mul(irR,a*fw/P.a/2),RL.vec3.mul(irU,b*fh/P.a/2)));
   const off=RL.vec3.sub(crOnIR,irC),crToIrIn=Math.hypot(RL.vec3.dot(off,irR),RL.vec3.dot(off,irU))/IN;
   const focal=toRoom(beam.focal),reach=RL.withinTube(focal);
+  // tube's-eye view: the positioning landmark, the CR's miss of it, and the
+  // light field against the IR (table-view pixels, as the collimation check measures them)
+  // target: the check's CR target at the landmark's depth (like the check, it does not follow the long-axis turn st.rot)
+  const Qt=[0,1,2].map(k=>F.r[k]*(tgtPx[0]-P.bx)/P.a+F.u[k]*(P.by-tgtPx[1])/P.a+F.w[k]*depth),lmShown=toRoom(Qt);
+  const d=dir(beam.crDir),fl=RL.vec3.sub(lmShown,focal),hitP=RL.vec3.add(focal,RL.vec3.mul(d,RL.vec3.dot(fl,d))),miss=RL.vec3.sub(hitP,lmShown);
+  const missP=new THREE.Vector3(...RL.applyR(RL.transposeR(R),miss));
+  const target={label:j.crT||'',room:lmShown,missIn:Math.hypot(...miss)/IN,parts:roomMissWords(g,missP)};
+  const dx=st.cr.x-st.ir.x,dy=st.cr.y-st.ir.y,pastIn=Math.max(Math.abs(dx)+fw/2-iw/2,Math.abs(dy)+fh/2-ih/2)/S;
+  const fieldInfo={w:fw/S,h:fh/S,irW:iw/S,irH:ih/S,pastIn};
   return {station,receptor,stationLabel:RL.STATIONS[station].label,receptorLabel:ROOM_LABELS[receptor],R,t,F,P,params,angSign:P.angSign||1,display:disp,
    oidIn,oidTableIn:OID_IN[j.p]??2.5,tableTop:pl.tableTop,stool:pl.stool,notes:pl.notes,reach,
    part:toRoom(lm),focal,crDir:dir(beam.crDir),crEntry:toRoom(beam.crEntry),crOnIR,axle:dir(F.r),
    ir:{center:irC,right:irR,up:irU,normal:dir(beam.ir.normal),size:[iw/P.a,ih/P.a],nominal:[iw/S,ih/S]},
-   field:[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)],
+   field:[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)],target,fieldInfo,
    readout:{sid:st.sid,angle:st.ang,angleText:fa(st.ang),oid:oidIn,crToIr:crToIrIn,sidAlongCR:beam.sourceImageDistance/IN}};
  });}
+// The CR's miss of the positioning landmark in anatomical words, from a patient-space offset (metres, perpendicular to
+// the CR). Trunk, head and pelvis: superior / inferior, the patient's left / right, anterior / posterior. Limbs:
+// proximal / distal along the limb, and across it. Upper limb: directions taken from the limb itself, not the trunk
+// (the arm is often abducted and rotated): the thumb (radial) side, from the thumb rig's radial and ulnar points, is lateral and the palm anterior, as in the anatomical
+// position; with the elbow flexed, the arm's anterior is the side the forearm bends toward. Which pair is used depends on the view. Hand and wrist use thumb
+// side / little-finger side and palmar / dorsal. Lower limb: lateral / medial and anterior / posterior from the trunk.
+// Returns up to two parts of at least 0.1 in, largest first.
+const ROOM_UPPER={hnM:'hand',hnW:'hand',hnF:'hand',faF:'fore',faL:'fore',elF:'arm',elL:'arm',huF:'arm',huL:'arm'},ROOM_LOWER={kn:['UpLeg','Leg'],knL:['UpLeg','Leg'],an:['Leg','Foot'],ft:['Foot','ToeBase']};
+function roomMissWords(g,miss){const V=THREE.Vector3,IN=PXWorld.RoomLayout.INCH_M,B=FIG.B,sd=st.ps==='L'?'Left':'Right',SD=st.ps==='L'?'L':'R',wp=n=>B[n].getWorldPosition(new V());
+ const out=[],push=(v,pos,neg)=>{const x=v/IN;if(Math.abs(x)>=.1)out.push({in:Math.abs(x),dir:x>0?pos:neg});};
+ const limb=ROOM_UPPER[g]||(ROOM_LOWER[g]&&'leg');
+ if(!limb){push(miss.y,'superior','inferior');push(miss.x,"toward the patient's left","toward the patient's right");push(miss.z,'anterior','posterior');return out.sort((p,q)=>q.in-p.in).slice(0,2);}
+ let a;
+ if(limb==='hand'){const F=FIG.fingers&&FIG.fingers[SD]&&FIG.fingers[SD][1];a=(F?F.bone.getWorldPosition(new V()):wp(sd+'Hand').add(wp(sd+'Hand').sub(wp(sd+'ForeArm')))).sub(wp(sd+'Hand'));}
+ else if(limb==='fore')a=wp(sd+'Hand').sub(wp(sd+'ForeArm'));else if(limb==='arm')a=wp(sd+'ForeArm').sub(wp(sd+'Arm'));
+ else{const[p,q]=ROOM_LOWER[g];a=wp(sd+q).sub(wp(sd+p));}
+ a.normalize();const along=miss.dot(a),rest=miss.clone().addScaledVector(a,-along);push(along,'distal','proximal');
+ const perp=v=>v.clone().addScaledVector(a,-v.dot(a)).normalize();
+ let side,ant,names;
+ if(limb==='leg'){side=perp(new V(st.ps==='L'?1:-1,0,0));ant=perp(new V(0,0,1));names=['lateral','medial','anterior','posterior'];}
+ else{const T=FIG.thumb&&FIG.thumb[SD],hand=wp(sd+'Hand'),fa=wp(sd+'ForeArm'),fAx=hand.clone().sub(fa).normalize();
+  const Hb=B[sd+'Hand'],thumb=T&&T.rad&&T.uln?Hb.localToWorld(T.rad.clone()).sub(Hb.localToWorld(T.uln.clone())):new V(st.ps==='L'?1:-1,0,0),palm=SD==='R'?thumb.clone().cross(fAx):fAx.clone().cross(thumb);
+  side=perp(thumb);
+  if(limb==='arm'){const flex=fAx.dot(a)<.87;ant=perp(flex?fAx:palm);names=['lateral','medial','anterior','posterior'];}
+  else{ant=perp(palm);names=limb==='hand'?['toward the thumb side','toward the little-finger side','palmar','dorsal']:['toward the thumb side','toward the little-finger side','anterior','posterior'];}}
+ // across the limb there is one direction in the image plane; it is named by the projection (lateral views: anterior /
+ // posterior; AP, PA and obliques: the sides), signed by the limb's own axes, so a pose a little off true AP still reads right
+ const n=rest.length()<1e-9?null:rest.clone().normalize();
+ if(n){if(/Lat|Fan|DM/.test(st.pj))push(rest.length()*Math.sign(n.dot(ant)||1),names[2],names[3]);else push(rest.length()*Math.sign(n.dot(side)||1),names[0],names[1]);}
+ return out.sort((p,q)=>q.in-p.in).slice(0,2);}
 // ---- writes from the room back to the state (the same values the sliders and the table view change)
 const ROOM_SID_STOPS=[40,48,72];
 function roomSetTube(focalRoom,stAng,o={}){const m=ROOM.model;if(!m)return{ok:false};const RL=PXWorld.RoomLayout,BG=PXWorld.BeamGeometry;

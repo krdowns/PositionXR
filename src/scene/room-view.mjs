@@ -190,20 +190,127 @@ export function createRoomView(host, api) {
    <div class="rh-views" role="group" aria-label="Room viewpoint">
      <button type="button" data-v="operator">Operator</button><button type="button" data-v="head">Head end</button><button type="button" data-v="foot">Foot end</button><button type="button" data-v="far">Far side</button><button type="button" data-v="over">Overview</button>
    </div>
-   <div class="rh-tog"><label><input type="checkbox" data-t="beam" checked> Beam</label><label><input type="checkbox" data-t="ir" checked> Show hidden IR</label></div>
-   <p class="rh-hint"></p>`;
+   <div class="rh-tog"><label><input type="checkbox" data-t="beam" checked> Beam</label><label><input type="checkbox" data-t="ir" checked> Show hidden IR</label><label><input type="checkbox" data-t="bev" checked> Tube view</label></div>
+   <p class="rh-hint"></p>
+   <section class="rh-bev" aria-label="Tube's-eye view">
+     <div class="bev-head"><b>Tube's-eye view</b><button type="button" data-b="size" title="Larger view" aria-label="Larger view">&#x2922;</button></div>
+     <div class="bev-img"><canvas class="bev-gl" aria-hidden="true"></canvas><canvas class="bev-ov" aria-hidden="true"></canvas></div>
+     <div class="bev-read" aria-live="polite"></div>
+   </section>`;
   const elRead = hud.querySelector('.rh-read'), elHint = hud.querySelector('.rh-hint');
   elHint.textContent = DEFAULT_HINT;
-  const show = { beam: true, ir: true };
-  hud.querySelectorAll('[data-t]').forEach(i => i.onchange = () => { show[i.dataset.t] = i.checked; apply(); });
+  // what is shown, remembered on this device (the tube's-eye view and its size)
+  const UI_KEY = 'pxr_room_ui_v1', ui0 = (typeof STORE !== 'undefined' && STORE.readJSON(UI_KEY, null)) || {};
+  const show = { beam: true, ir: true, bev: ui0.bev !== false, big: !!ui0.big };
+  const saveUi = () => { if (typeof STORE !== 'undefined') STORE.writeJSON(UI_KEY, { bev: show.bev, big: show.big }); };
+  hud.querySelector('[data-t="bev"]').checked = show.bev;
+  hud.querySelectorAll('[data-t]').forEach(i => i.onchange = () => { show[i.dataset.t] = i.checked; if (i.dataset.t === 'bev') { saveUi(); layoutBev(); } apply(); });
   hud.querySelectorAll('[data-v]').forEach(b => b.onclick = () => goView(b.dataset.v));
+
+  // ---------- tube's-eye view (beam's-eye view): what the focal spot "sees" along the CR, with the collimator light
+  // field, its crosshair shadow, the IR behind the patient and the positioning landmark. Like the real light field it shows
+  // only the patient's surface: the anatomy inside is seen on the radiograph, after the exposure. Its own small renderer, drawn
+  // with the room on demand. Everything is projected from the focal spot, so the light field and crosshair outlines are
+  // exact wherever they fall on the patient.
+  const bev = hud.querySelector('.rh-bev'), bevImg = bev.querySelector('.bev-img'), bevGl = bev.querySelector('.bev-gl'), bevOv = bev.querySelector('.bev-ov'), bevRead = bev.querySelector('.bev-read');
+  const bevSize = bev.querySelector('[data-b="size"]');
+  let bevR = null;
+  try { bevR = new THREE.WebGLRenderer({ canvas: bevGl, antialias: true }); bevR.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); bevR.outputColorSpace = THREE.LinearSRGBColorSpace; bevR.autoClear = false; bevR.setClearColor(0x1b2531, 1); }
+  catch { bevR = null; }
+  const bevCam = new THREE.PerspectiveCamera(20, 4 / 3, 0.05, 6);
+  bevSize.onclick = () => { show.big = !show.big; saveUi(); layoutBev(); apply(); };
+  bevImg.onclick = () => { show.big = !show.big; saveUi(); layoutBev(); apply(); };
+  // size from the room's free space: below the readout, left of the toggles; larger on request
+  function layoutBev() {
+    const on = show.bev && !!bevR && !!model;
+    bev.hidden = !on; host.classList.toggle('bev-on', on); if (!on) return;
+    const W = host.clientWidth, H = host.clientHeight, top = elRead.offsetTop + elRead.offsetHeight + 10;
+    const chrome = 26 + bevRead.offsetHeight + 4, maxH = Math.max(90, H - top - 10 - chrome);
+    let w = Math.min(W * (show.big ? 0.5 : 0.32), show.big ? 420 : 280, maxH / 0.75);
+    w = Math.max(150, Math.floor(w));
+    bev.style.width = w + 'px'; host.style.setProperty('--bev-w', w + 'px');
+    const h = Math.round(w * 0.75); bevImg.style.height = h + 'px';
+    bevR.setSize(w, h, false); bevOv.width = Math.round(w * (window.devicePixelRatio || 1)); bevOv.height = Math.round(h * (window.devicePixelRatio || 1));
+    bevSize.setAttribute('aria-label', show.big ? 'Smaller view' : 'Larger view'); bevSize.title = show.big ? 'Smaller view' : 'Larger view';
+  }
+  const IN_M = 0.0254, f1 = v => (Math.round(v * 10) / 10).toString();
+  const short = s => s.replace(/^the /, '').replace(/\s*\(.*\)$/, '').replace(/,.*$/, '');
+  function bevSetCamera(m) {
+    const f = V(m.focal), d = V(m.crDir).normalize(), up = V(m.ir.up);
+    bevCam.position.copy(f); bevCam.up.copy(up.clone().addScaledVector(d, -up.dot(d)).normalize());
+    bevCam.lookAt(f.clone().add(d)); bevCam.updateMatrixWorld(true);
+    // frame the IR, the light field and the landmark with a margin
+    const inv = bevCam.matrixWorldInverse, pts = [...m.field.map(V), V(m.ir.center)];
+    const c = V(m.ir.center), R = V(m.ir.right), U = V(m.ir.up), [sw, sh] = m.ir.size;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(c.clone().addScaledVector(R, a * sw / 2).addScaledVector(U, b * sh / 2));
+    if (m.target) pts.push(V(m.target.room));
+    let tx = 0.02, ty = 0.02; const asp = bevCam.aspect;
+    for (const p of pts) { const q = p.clone().applyMatrix4(inv), z = -q.z; if (z > 0.05) { tx = Math.max(tx, Math.abs(q.x) / z); ty = Math.max(ty, Math.abs(q.y) / z); } }
+    const t = Math.max(ty, tx / asp) * 1.12;
+    bevCam.fov = Math.max(6, Math.min(80, 2 * Math.atan(t) * 180 / Math.PI));
+    bevCam.near = 0.05; bevCam.far = Math.max(1, f.distanceTo(c) + 1); bevCam.updateProjectionMatrix();
+  }
+  function bevOverlay(m, learn) {
+    const ctx = bevOv.getContext('2d'), Wp = bevOv.width, Hp = bevOv.height, k = Wp / bevOv.clientWidth || 1;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, Wp, Hp);
+    const P = p => { const q = (p.isVector3 ? p.clone() : V(p)).project(bevCam); return [(q.x + 1) / 2 * Wp, (1 - q.y) / 2 * Hp]; };
+    const fc = m.field.map(P), path = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
+    // outside the light field is darker, as on a real collimator light; the field is slightly warm
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Wp, Hp); fc.slice().reverse().forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    ctx.fillStyle = 'rgba(6,12,20,0.55)'; ctx.fill('evenodd'); ctx.restore();
+    path(fc); ctx.fillStyle = 'rgba(255,236,170,0.10)'; ctx.fill(); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = 'rgba(255,244,214,0.95)'; ctx.stroke();
+    // crosshair shadow through the field centre, along the field's axes
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    ctx.beginPath(); const h0 = mid(fc[0], fc[3]), h1 = mid(fc[1], fc[2]), v0 = mid(fc[0], fc[1]), v1 = mid(fc[3], fc[2]);
+    ctx.moveTo(...h0); ctx.lineTo(...h1); ctx.moveTo(...v0); ctx.lineTo(...v1); ctx.lineWidth = 1.6 * k; ctx.strokeStyle = 'rgba(12,16,22,0.85)'; ctx.stroke();
+    // IR outline (dashed: behind the patient) and its centre
+    const c = V(m.ir.center), R = V(m.ir.right), U = V(m.ir.up), [sw, sh] = m.ir.size;
+    const ic = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => P(c.clone().addScaledVector(R, a * sw / 2).addScaledVector(U, b * sh / 2)));
+    path(ic); ctx.setLineDash([6 * k, 4 * k]); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = 'rgba(127,182,238,0.95)'; ctx.stroke(); ctx.setLineDash([]);
+    const icc = P(c); ctx.beginPath(); ctx.moveTo(icc[0] - 5 * k, icc[1]); ctx.lineTo(icc[0] + 5 * k, icc[1]); ctx.moveTo(icc[0], icc[1] - 5 * k); ctx.lineTo(icc[0], icc[1] + 5 * k); ctx.lineWidth = 1.2 * k; ctx.stroke();
+    // the CR: a point at the crosshair centre
+    const cr = P(m.crOnIR); ctx.beginPath(); ctx.arc(cr[0], cr[1], 3.2 * k, 0, Math.PI * 2); ctx.fillStyle = '#ff4d8d'; ctx.fill();
+    // the positioning landmark (learning mode only), and the CR's miss of it
+    if (learn && m.target) {
+      const t = P(m.target.room), off = m.target.missIn >= 0.25;
+      if (off) { ctx.beginPath(); ctx.moveTo(...cr); ctx.lineTo(...t); ctx.setLineDash([3 * k, 3 * k]); ctx.lineWidth = 1.3 * k; ctx.strokeStyle = 'rgba(38,181,165,0.95)'; ctx.stroke(); ctx.setLineDash([]); }
+      ctx.beginPath(); ctx.arc(t[0], t[1], 6.5 * k, 0, Math.PI * 2); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#26B5A5'; ctx.stroke();
+      const label = short(m.target.label); if (label) {
+        ctx.font = `${600} ${11 * k}px system-ui, sans-serif`; const tw = ctx.measureText(label).width, px = 5 * k, bh = 16 * k;
+        let lx = t[0] + 9 * k, ly = t[1] - 9 * k - bh; if (lx + tw + 2 * px > Wp) lx = t[0] - 9 * k - tw - 2 * px; lx = Math.max(2 * k, Math.min(Wp - tw - 2 * px - 2 * k, lx)); if (ly < 0) ly = t[1] + 9 * k;
+        ctx.fillStyle = 'rgba(16,28,44,0.88)'; ctx.fillRect(lx, ly, tw + 2 * px, bh); ctx.fillStyle = '#E9EFF5'; ctx.textBaseline = 'middle'; ctx.fillText(label, lx + px, ly + bh / 2);
+      }
+    }
+  }
+  function bevText(m, learn) {
+    const fi = m.fieldInfo, lines = [];
+    if (learn && m.target) {
+      const name = short(m.target.label) || 'the landmark';
+      lines.push(m.target.missIn < 0.25 ? `<div class="ok">CR on target: ${name}</div>`
+        : `<div>CR misses ${name} by <b>${f1(m.target.missIn)} in</b>${m.target.parts.length ? ': ' + m.target.parts.map(p => `${f1(p.in)} in ${p.dir}`).join(', ') : ''}</div>`);
+    }
+    // the field size is on the collimator in any mode; whether it stays on the IR is part of the graded collimation, so it is a learning-mode hint
+    if (fi) lines.push(`<div>Field <b>${f1(fi.w)} × ${f1(fi.h)} in</b>${!learn ? '' : ' · ' + (fi.pastIn > 0.05 ? `<span class="warn">${f1(fi.pastIn)} in past the IR edge</span>` : 'within the IR')}</div>`);
+    bevRead.innerHTML = lines.join('');
+  }
+  function bevRender() {
+    if (bev.hidden || !bevR || !model) return;
+    const learn = api.learning(), m = model;
+    bevCam.aspect = (bevImg.clientWidth || 4) / (bevImg.clientHeight || 3); bevSetCamera(m);
+    bevR.clear();
+    const hidden = [head, crane, beamMesh, beamEdges, crLine, crDot].filter(o => o.visible); hidden.forEach(o => o.visible = false);
+    bevCam.layers.set(0); bevR.render(scene, bevCam);
+    hidden.forEach(o => o.visible = true);
+    api.renderPatient(bevR, bevCam, LIGHT_DIR);
+    bevOverlay(m, learn);
+  }
 
   // ---------- state from the bridge
   let model = null, detentNote = '', warn = '';
   const fmt = v => (Math.round(v * 10) / 10).toFixed(1);
   function apply() {
     const m = model;
-    if (!m) { [head, det, buckyIR, irOutline, irCross, beamMesh, beamEdges, crLine, crDot, stool].forEach(o => o.visible = false); elRead.innerHTML = '<b>No 3D set-up for this projection.</b>'; request(); return; }
+    if (!m) { [head, det, buckyIR, irOutline, irCross, beamMesh, beamEdges, crLine, crDot, stool].forEach(o => o.visible = false); elRead.innerHTML = '<b>No 3D set-up for this projection.</b>'; layoutBev(); request(); return; }
     layoutTable(m.tableTop);
     // tube crane: bridge over the focal spot, telescoping column down to the yoke above the tube head
     const f = V(m.focal), top = railY - 0.07, yokeTop = f.y + 0.3;
@@ -256,6 +363,7 @@ export function createRoomView(host, api) {
       ${typeof XR !== 'undefined' && XR.OID_DEV ? `<div><span>Magnification uses</span><b>${XR.OID_SOURCE === 'room' ? 'room OID' : 'fixed ' + fmt(m.oidTableIn) + ' in'}</b><em>dev</em></div>` : ''}
       <div><span>CR to IR centre</span><b>${r.crToIr < 0.25 ? 'centred' : fmt(r.crToIr) + ' in'}</b></div>
       ${warn ? `<div class="rh-warn">${warn}</div>` : ''}`;
+    bevText(m, learn); layoutBev();
     request();
   }
 
@@ -293,8 +401,9 @@ export function createRoomView(host, api) {
     camera.layers.set(0); renderer.render(scene, camera);
     if (model) api.renderPatient(renderer, camera, LIGHT_DIR);
     camera.layers.set(OVERLAY); renderer.render(scene, camera);
+    bevRender();
   }
-  const ro = new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); request(); });
+  const ro = new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); layoutBev(); request(); });
   ro.observe(host);
 
   // ---------- direct manipulation
@@ -377,8 +486,8 @@ export function createRoomView(host, api) {
   return {
     update(m, o = {}) { model = m; apply(); if (o.reframe && m) goView('operator', !this._shown); this._shown = true; },
     view: goView,
-    dispose() { ro.disconnect(); controls.dispose(); renderer.dispose(); },
-    _debug: { camera, controls, scene, renderer, request },
+    dispose() { ro.disconnect(); controls.dispose(); renderer.dispose(); if (bevR) bevR.dispose(); },
+    _debug: { camera, controls, scene, renderer, request, bevCam, bevR },
   };
 }
 
